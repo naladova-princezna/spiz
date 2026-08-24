@@ -1,6 +1,6 @@
 // Service worker – offline režim + připomínání spotřeby (i na pozadí, kde to zařízení umí).
 // Verzi zvyš při každé změně souborů, aby se vynutila aktualizace cache.
-const CACHE = 'spiz-v4';
+const CACHE = 'spiz-v5';
 
 const APP_SHELL = [
   './', './index.html', './manifest.json', './html5-qrcode.min.js',

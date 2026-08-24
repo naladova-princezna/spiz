@@ -272,13 +272,17 @@
       <div class="row">
         <div>
           <label class="f" for="fKod">Čárový kód</label>
-          <input class="field" id="fKod" inputmode="numeric" placeholder="naskenuje se sám">
+          <input class="field" id="fKod" inputmode="numeric" placeholder="zadej nebo naskenuj">
         </div>
         <div>
           <label class="f" for="fKategorie">Kategorie</label>
           <input class="field" id="fKategorie" list="katList" placeholder="Ostatní">
         </div>
       </div>
+      <button class="btn ghost" type="button" style="margin-top:9px" onclick="nactiPodleKodu()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14"/></svg>
+        Načíst údaje podle kódu
+      </button>
 
       <div class="row">
         <div><label class="f" for="fMnozstvi">Množství</label><input class="field" id="fMnozstvi" type="number" min="0" step="1" value="1" inputmode="decimal"></div>
@@ -847,6 +851,16 @@ async function zpracujKod(text){
   document.getElementById('formTitle').textContent='Nová položka z kódu';
   ukazNalezenyKod('Načteno: '+kod);
   prepni('pridat');
+  await vyplnPodleKodu(kod, false);
+}
+// Tlačítko „Načíst údaje podle kódu“ – funguje i při ručně zadaném kódu.
+async function nactiPodleKodu(){
+  const kod=val('fKod').trim();
+  if(!kod){ toast('Nejdřív zadej nebo naskenuj kód'); document.getElementById('fKod').focus(); return; }
+  await vyplnPodleKodu(kod, true);
+}
+// Společné vyplnění formuláře podle kódu. force = dohledávat i s vypnutým automatickým dohledáváním.
+async function vyplnPodleKodu(kod, force){
   const ex=stav.polozky.find(p=>p.kod===kod);
   if(ex){
     document.getElementById('fNazev').value=ex.nazev;
@@ -856,11 +870,13 @@ async function zpracujKod(text){
     ukazNalezenyKod('Znám: '+ex.nazev+' – uprav datum a ulož');
     document.getElementById('fSpotreba').focus(); return;
   }
-  if(nast.offLookup && navigator.onLine){
-    ukazNalezenyKod('Načteno '+kod+' – hledám název…');
+  if((force || nast.offLookup) && navigator.onLine){
+    ukazNalezenyKod('Hledám název podle kódu '+kod+'…');
     const nazev=await dohledejNazev(kod);
-    if(nazev){ document.getElementById('fNazev').value=nazev; ukazNalezenyKod('Nalezeno: '+nazev); }
-    else ukazNalezenyKod('Načteno '+kod+' – název doplň ručně');
+    if(nazev){ document.getElementById('fNazev').value=nazev; ukazNalezenyKod('Nalezeno: '+nazev); document.getElementById('fSpotreba').focus(); return; }
+    ukazNalezenyKod('Podle kódu '+kod+' se nic nenašlo – název doplň ručně');
+  } else if(force && !navigator.onLine){
+    ukazNalezenyKod('Bez internetu nejde název dohledat – doplň ho ručně');
   }
   document.getElementById('fNazev').focus();
 }

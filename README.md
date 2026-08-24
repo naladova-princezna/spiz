@@ -3,6 +3,7 @@
 Samostatná offline aplikace pro inventář potravin. Dělí se na **Lednici** a **Trvanlivé**,
 hlídá datum spotřeby, umí skenovat čárové kódy (kamera i z fotky) i ruční zadání,
 má **nákupní seznam** a přenos dat bez jakéhokoli přihlašování. Funguje na PC, iOS i Androidu.
+Není propojená s LactoSTOP.
 
 ## Funkce
 - **Lednice vs. Trvanlivé** – přepínač nahoře; u každé položky se volí, kam patří.
@@ -18,6 +19,13 @@ má **nákupní seznam** a přenos dat bez jakéhokoli přihlašování. Funguje
 ## Soubory
 `index.html`, `sw.js`, `manifest.json`, `html5-qrcode.min.js`, `data.json`,
 ikony (`icon-*.png`, `apple-touch-icon.png`, `favicon-32.png`), `README.md`.
+
+## Nasazení na GitHub Pages (jednorázově)
+1. Nahraj **všechny** soubory do kořene repozitáře (např. `spiz`).
+2. Settings → Pages → Deploy from a branch, větev `main`, složka `/ (root)`.
+3. Poběží na `https://<uživatel>.github.io/spiz/`.
+4. Na telefonu přidej na plochu: iOS Safari → Sdílet → Přidat na plochu;
+   Android Chrome → ⋮ → Přidat na plochu / Nainstalovat.
 
 ## Poznámky
 - „Stáhnout z webu“ načte poslední verzi publikovanou na stránce (soubor `data.json`).
