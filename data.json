@@ -1,6 +1,72 @@
 {
   "verze": 2,
-  "aktualizovano": null,
-  "polozky": [],
+  "aktualizovano": "2026-08-24T21:41:43.808Z",
+  "polozky": [
+    {
+      "id": "b333e491-7c68-420e-a99d-ef7c16f01b42",
+      "nazev": "Kmotrovky uherákové – Kmotr",
+      "kod": "8594007480573",
+      "misto": "lednice",
+      "kategorie": "Maso a uzeniny",
+      "mnozstvi": 1,
+      "jednotka": "ks",
+      "datumSpotreby": "2026-09-28",
+      "poznamka": "",
+      "pridano": "2026-08-24T21:33:48.159Z",
+      "upraveno": "2026-08-24T21:34:36.017Z"
+    },
+    {
+      "id": "24158230-9758-48bc-a48e-9841f14fd713",
+      "nazev": "Čerstvá vejce",
+      "kod": "8594032250172",
+      "misto": "lednice",
+      "kategorie": "Mléčné",
+      "mnozstvi": 10,
+      "jednotka": "ks",
+      "datumSpotreby": "2026-09-03",
+      "poznamka": "",
+      "pridano": "2026-08-24T21:35:13.982Z",
+      "upraveno": "2026-08-24T21:35:13.982Z"
+    },
+    {
+      "id": "7a329618-ada1-44c9-bcef-de1535691b80",
+      "nazev": "Frischkäse laktosefrei – K classic free",
+      "kod": "4337185601705",
+      "misto": "lednice",
+      "kategorie": "Mléčné",
+      "mnozstvi": 1,
+      "jednotka": "ks",
+      "datumSpotreby": "2026-09-29",
+      "poznamka": "",
+      "pridano": "2026-08-24T21:36:24.709Z",
+      "upraveno": "2026-08-24T21:36:24.709Z"
+    },
+    {
+      "id": "6eca8633-fd22-4eba-93f4-a68ea2769e79",
+      "nazev": "Sýr Eidam 30% – Albert",
+      "kod": "8590421038376",
+      "misto": "lednice",
+      "kategorie": "Mléčné",
+      "mnozstvi": 5,
+      "jednotka": "ks",
+      "datumSpotreby": "2026-10-13",
+      "poznamka": "",
+      "pridano": "2026-08-24T21:37:52.287Z",
+      "upraveno": "2026-08-24T21:37:52.287Z"
+    },
+    {
+      "id": "88d91473-ae5d-4e55-a248-9e93d4393fee",
+      "nazev": "Tortilly 17 cm",
+      "kod": "5904405412121",
+      "misto": "trvanlive",
+      "kategorie": "Trvanlivé",
+      "mnozstvi": 1,
+      "jednotka": "ks",
+      "datumSpotreby": "2025-12-11",
+      "poznamka": "Minimální trvanlivost",
+      "pridano": "2026-08-24T21:41:10.179Z",
+      "upraveno": "2026-08-24T21:41:10.179Z"
+    }
+  ],
   "nakup": []
 }
