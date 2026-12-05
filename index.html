@@ -4,1106 +4,921 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <title>Spíž – inventář a spotřeba</title>
-<meta name="description" content="Inventář potravin (lednice + trvanlivé) s hlídáním spotřeby, skenováním kódů, nákupním seznamem a synchronizací bez tokenu.">
+<meta name="description" content="Sdílený inventář potravin pro domácnost – lednice, mražák, trvanlivé, hlídání spotřeby, nákupní seznam a přehledy.">
 
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1a2b26">
+<meta name="theme-color" content="#f3f3f5">
 <link rel="icon" href="favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Spíž">
 
 <style>
   :root{
-    --pine:#1a2b26; --pine-2:#22362f;
-    --paper:#f3f6f0; --card:#ffffff;
-    --fresh:#3aa87a; --fresh-ink:#1c6b4a;
-    --amber:#e8a846; --amber-ink:#9a6512;
-    --rust:#d1573f; --rust-ink:#a13322;
-    --ink:#14231f; --muted:#5f6f68;
-    --line:#e3e8e0; --line-2:#d3dccf; --tap:#eef3ea;
-    --shadow:0 1px 2px rgba(20,35,31,.06), 0 8px 24px rgba(20,35,31,.06);
-    --radius:16px; --safe-b:env(safe-area-inset-bottom, 0px);
+    --bg:#f2f2f4; --card:#ffffff;
+    --ink:#101012; --ink-2:#3a3a40; --muted:#8a8a90; --muted-2:#a9a9b0;
+    --line:#ededf0; --line-2:#e3e3e7; --fieldbg:#f6f6f8;
+    --black:#131315;
+    --red:#ef4444; --red-soft:#fee2e2;
+    --orange:#f59e0b; --orange-soft:#fef1d6;
+    --green:#22c55e; --green-ink:#15803d; --green-soft:#dcfce7;
+    --blue:#2f6fed; --blue-soft:#e3edfd;
+    --amberloc:#c98a00; --amberloc-soft:#fbefd0;
+    --greenloc:#16a34a; --greenloc-soft:#d9f5e3;
+    --shadow:0 1px 2px rgba(16,16,18,.04), 0 10px 30px rgba(16,16,18,.06);
+    --shadow-sm:0 1px 3px rgba(16,16,18,.07);
+    --r-lg:24px; --r-md:18px; --r-sm:13px;
+    --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
   }
-  *{box-sizing:border-box}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0}
-  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,system-ui,sans-serif;
-    color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
-  button{font-family:inherit;cursor:pointer}
+  body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif;
+    color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;line-height:1.45;
+    letter-spacing:-.01em;overscroll-behavior-y:none}
+  button{font-family:inherit;cursor:pointer;border:0;background:none}
   input,select,textarea{font-family:inherit;font-size:16px}
+  ::placeholder{color:var(--muted-2)}
 
-  /* Horní lišta */
-  .appbar{position:sticky;top:0;z-index:20;background:var(--pine);color:#eaf1ea;
-    padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px}
-  .appbar-row{display:flex;align-items:center;gap:10px}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em;font-size:20px}
-  .brand .mark{width:26px;height:26px;border-radius:7px;background:var(--fresh);display:grid;place-items:center;
-    color:#08281c;font-size:15px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
-  .summary{display:flex;gap:8px;margin-top:0}
-  .pill{flex:1;border-radius:12px;padding:9px 10px;text-align:left;border:0;line-height:1.05}
-  .pill b{display:block;font-size:20px;font-weight:800}
-  .pill span{font-size:11.5px;font-weight:600;opacity:.85}
-  .pill.rust{background:#f4d3cb;color:var(--rust-ink)}
-  .pill.amber{background:#f6e6c4;color:var(--amber-ink)}
-  .pill.fresh{background:#cdeadd;color:var(--fresh-ink)}
-  .pill.active{outline:2px solid rgba(255,255,255,.55);outline-offset:1px}
-
-  main{max-width:640px;margin:0 auto;padding:14px 14px calc(100px + var(--safe-b))}
-  .view{display:none;animation:fade .18s ease both}
+  main{max-width:600px;margin:0 auto;padding:calc(var(--safe-t) + 8px) 18px calc(130px + var(--safe-b))}
+  .view{display:none;animation:fade .22s ease both}
   .view.active{display:block}
-  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   @media (prefers-reduced-motion:reduce){.view,.sheet{animation:none}}
 
-  /* Segmentovaný přepínač (lednice / trvanlivé) */
-  .seg{display:flex;gap:6px;background:#e7ede3;padding:5px;border-radius:14px;margin-bottom:12px}
-  .seg-btn{flex:1;border:0;background:transparent;color:var(--muted);font-weight:700;font-size:14px;
-    padding:10px 8px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:7px;position:relative}
-  .seg-btn.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
-  .seg-btn em{font-style:normal;font-weight:800;font-size:12px;background:#e7ede3;color:var(--muted);
-    padding:1px 7px;border-radius:999px}
-  .seg-btn.on em{background:#e7ede3}
-  .segdot{display:none;width:8px;height:8px;border-radius:50%;background:var(--amber);position:absolute;top:8px;right:10px}
-  .segdot.show{display:block}
-  .seg.small .seg-btn{padding:9px 6px;font-size:13.5px}
+  /* Hlavička obrazovky */
+  .head{display:flex;align-items:center;justify-content:space-between;padding:14px 2px 16px}
+  .head h1{font-size:26px;font-weight:800;letter-spacing:-.03em;margin:0}
+  .gear{width:42px;height:42px;border-radius:50%;background:#e8e8ec;display:grid;place-items:center;color:var(--ink-2);flex:0 0 auto}
+  .gear:active{background:#dddde2}
 
-  h2.section{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:18px 2px 8px}
+  /* Vyhledávání + filtr */
+  .searchrow{display:flex;gap:10px;margin-bottom:16px}
+  .search{position:relative;flex:1}
+  .search input{width:100%;padding:15px 14px 15px 46px;border:0;border-radius:16px;background:var(--card);box-shadow:var(--shadow-sm);font-size:15px}
+  .search svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--muted-2)}
+  .filter-btn{width:52px;flex:0 0 auto;border-radius:16px;background:var(--card);box-shadow:var(--shadow-sm);display:grid;place-items:center;color:var(--ink-2)}
+  .filter-btn.on{background:var(--black);color:#fff}
 
-  .toolbar{display:flex;flex-direction:column;gap:10px;margin-bottom:6px}
-  .search{position:relative}
-  .search input{width:100%;padding:12px 14px 12px 40px;border:1px solid var(--line-2);border-radius:12px;background:var(--card)}
-  .search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted)}
-  .chips{display:flex;gap:8px;flex-wrap:wrap}
-  .chip{border:1px solid var(--line-2);background:var(--card);color:var(--ink);padding:8px 13px;border-radius:999px;font-size:13.5px;font-weight:600}
-  .chip.on{background:var(--pine);color:#eaf1ea;border-color:var(--pine)}
-  .sortline{display:flex;align-items:center;gap:8px}
-  .sortline select{flex:1;padding:10px 12px;border:1px solid var(--line-2);border-radius:12px;background:var(--card)}
+  /* Segmenty míst */
+  .segs{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 4px;margin:0 -2px 18px;scrollbar-width:none}
+  .segs::-webkit-scrollbar{display:none}
+  .segc{flex:0 0 auto;border-radius:999px;padding:10px 16px;font-size:14px;font-weight:600;color:var(--muted);background:transparent}
+  .segc.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm);font-weight:700}
 
-  /* Karta položky */
-  .item{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
-    padding:12px;margin:10px 0;display:flex;gap:12px}
-  .badge{flex:0 0 66px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    padding:8px 4px;text-align:center;line-height:1.05}
-  .badge b{font-size:22px;font-weight:800}
-  .badge small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin-top:1px}
-  .badge.rust{background:#fbe7e1;color:var(--rust-ink)}
-  .badge.amber{background:#fbeecd;color:var(--amber-ink)}
-  .badge.fresh{background:#d9f0e5;color:var(--fresh-ink)}
-  .item-main{flex:1;min-width:0}
-  .item-name{font-weight:700;font-size:16.5px;letter-spacing:-.01em;word-break:break-word}
-  .item-meta{color:var(--muted);font-size:13px;margin-top:2px;display:flex;flex-wrap:wrap;gap:4px 10px}
-  .item-note{color:var(--muted);font-size:12.5px;margin-top:4px;font-style:italic}
-  .fresh-bar{height:7px;border-radius:999px;background:#edf1ea;margin-top:9px;overflow:hidden}
-  .fresh-bar>i{display:block;height:100%;border-radius:999px;transition:width .3s ease}
-  .fresh-bar.rust>i{background:var(--rust)}
-  .fresh-bar.amber>i{background:linear-gradient(90deg,var(--fresh),var(--amber))}
-  .fresh-bar.fresh>i{background:linear-gradient(90deg,#66c79c,var(--fresh))}
-  .item-actions{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
-  .qtybox{display:flex;align-items:center;border:1px solid var(--line-2);border-radius:10px;overflow:hidden}
-  .qtybox button{width:34px;height:32px;border:0;background:var(--tap);color:var(--ink);font-size:18px;font-weight:700;line-height:1}
-  .qtybox span{min-width:44px;text-align:center;font-size:14px;font-weight:700;padding:0 4px}
-  .icon-btn{border:1px solid var(--line-2);background:var(--card);border-radius:10px;width:36px;height:34px;
-    display:grid;place-items:center;color:var(--muted)}
-  .icon-btn.cart{color:var(--fresh-ink);border-color:#bfe3d1;background:#eaf7f0}
-  .icon-btn.danger{color:var(--rust)}
-  .spacer{margin-left:auto}
+  /* Bílá karta sekce */
+  .panel{background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:18px 16px;margin-bottom:16px}
+  .panel-h{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 6px}
+  .panel-h h2{font-size:18px;font-weight:800;letter-spacing:-.02em;margin:0}
+  .panel-h .link{font-size:13px;color:var(--muted);font-weight:600}
 
-  .empty{text-align:center;color:var(--muted);padding:44px 20px}
-  .empty .big{font-size:40px;margin-bottom:8px}
-  .empty h3{margin:0 0 6px;color:var(--ink)}
+  /* Řádek položky */
+  .frow{display:flex;gap:13px;align-items:center;width:100%;text-align:left;padding:12px 4px;border-bottom:1px solid var(--line)}
+  .frow:last-child{border-bottom:0}
+  .frow:active{opacity:.6}
+  .thumb{width:54px;height:54px;flex:0 0 auto;border-radius:14px;display:grid;place-items:center;font-size:26px;background:var(--fieldbg)}
+  .thumb.lednice{background:var(--blue-soft)} .thumb.mrazak{background:var(--amberloc-soft)} .thumb.trvanlive{background:var(--greenloc-soft)}
+  .fmid{flex:1;min-width:0}
+  .exp{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:#fff;padding:3px 9px 3px 7px;border-radius:999px;margin-bottom:5px}
+  .exp.red{background:var(--red)} .exp.orange{background:var(--orange)} .exp.green{background:var(--green)}
+  .fname{font-size:16px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fadd{font-size:12.5px;color:var(--muted);margin-top:1px}
+  .fright{flex:0 0 auto;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+  .loc{font-size:12.5px;font-weight:700}
+  .loc.lednice{color:var(--blue)} .loc.mrazak{color:var(--amberloc)} .loc.trvanlive{color:var(--greenloc)}
+  .fqty{font-size:12.5px;color:var(--muted)}
 
-  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin:12px 0}
-  .card h3{margin:0 0 4px;font-size:16px}
-  .card p.hint{margin:0 0 12px;color:var(--muted);font-size:13.5px;line-height:1.45}
-  label.f{display:block;font-size:13px;font-weight:600;color:var(--ink);margin:12px 0 5px}
-  .field{width:100%;padding:12px 13px;border:1px solid var(--line-2);border-radius:12px;background:#fbfcfa}
+  .empty{text-align:center;color:var(--muted);padding:38px 16px}
+  .empty .big{font-size:42px;margin-bottom:10px}
+  .empty h3{margin:0 0 5px;color:var(--ink);font-size:16px}
+  .empty p{margin:0;font-size:13.5px;max-width:300px;margin-inline:auto}
+
+  /* Formulář */
+  label.f{display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin:14px 0 6px}
+  .field{width:100%;padding:14px;border:0;border-radius:14px;background:var(--fieldbg);font-size:15px;transition:box-shadow .12s}
+  .field:focus{outline:none;box-shadow:inset 0 0 0 2px var(--black)}
   .row{display:flex;gap:10px}.row>div{flex:1}
-  textarea.field{min-height:60px;resize:vertical}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 16px;border-radius:12px;border:0;font-weight:700;font-size:15px;width:100%}
-  .btn.primary{background:var(--pine);color:#eaf1ea}
-  .btn.fresh{background:var(--fresh);color:#08281c}
-  .btn.ghost{background:var(--card);border:1px solid var(--line-2);color:var(--ink)}
-  .btn.rust{background:#fbe7e1;color:var(--rust-ink)}
-  .btn+.btn{margin-top:9px}
+  textarea.field{min-height:64px;resize:vertical}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:15px 16px;border-radius:15px;font-weight:700;font-size:15px;width:100%;transition:transform .08s,filter .12s}
+  .btn:active{transform:scale(.98)}
+  .btn.dark{background:var(--black);color:#fff}
+  .btn.green{background:var(--green);color:#06341c}
+  .btn.ghost{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line-2);color:var(--ink)}
+  .btn.soft{background:var(--fieldbg);color:var(--ink)}
+  .btn.red{background:var(--red-soft);color:#b4231a}
+  .btn+.btn{margin-top:10px}
   .btn:disabled{opacity:.5}
-  .btn-row{display:flex;gap:9px}.btn-row .btn{margin-top:0}
+  .btn-row{display:flex;gap:10px}.btn-row .btn{margin-top:0}
+  .seg3{display:flex;gap:7px;background:var(--fieldbg);padding:5px;border-radius:14px}
+  .seg3 button{flex:1;padding:11px 4px;border-radius:10px;font-weight:700;font-size:13.5px;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:6px}
+  .seg3 button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm)}
 
-  #reader{width:100%;border-radius:12px;overflow:hidden;background:#0d1512;min-height:60px}
-  #reader video{border-radius:12px}
-  .scan-hint{font-size:12.5px;color:var(--muted);text-align:center;margin-top:8px}
-  .code-found{display:none;align-items:center;gap:8px;background:#d9f0e5;color:var(--fresh-ink);padding:10px 12px;border-radius:10px;font-weight:700;font-size:14px;margin-top:10px}
-  .code-found.show{display:flex}
+  /* Přehled / Insights */
+  .big-num{font-size:30px;font-weight:800;letter-spacing:-.03em;margin:0}
+  .sub{font-size:13.5px;color:var(--muted);display:flex;align-items:center;gap:5px;margin:2px 0 12px}
+  .prog{height:12px;border-radius:999px;background:#ededf0;overflow:hidden;position:relative}
+  .prog>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#8ec5ff,#2f6fed)}
+  .stat2{display:flex;gap:12px;margin-top:14px}
+  .stat{flex:1;background:var(--fieldbg);border-radius:16px;padding:13px}
+  .stat .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;margin-bottom:9px}
+  .stat .ic.g{background:var(--green-soft);color:var(--green-ink)} .stat .ic.r{background:var(--red-soft);color:#b4231a}
+  .stat b{font-size:22px;font-weight:800;display:block;line-height:1}
+  .stat span{font-size:12.5px;color:var(--muted)}
+  .bars{display:flex;align-items:flex-end;justify-content:space-around;gap:10px;height:150px;margin:8px 0 6px}
+  .barcol{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1}
+  .barpair{display:flex;align-items:flex-end;gap:5px;height:120px}
+  .bar{width:16px;border-radius:7px 7px 3px 3px;min-height:4px}
+  .bar.used{background:var(--green)} .bar.wasted{background:var(--red)}
+  .barlbl{font-size:12px;color:var(--muted);font-weight:600}
+  .legend{display:flex;gap:16px;font-size:12.5px;color:var(--muted);font-weight:600}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .tip{background:var(--blue);color:#fff;border-radius:var(--r-md);padding:16px;display:flex;gap:12px;align-items:flex-start;margin-bottom:16px}
+  .tip .ic{width:34px;height:34px;flex:0 0 auto;border-radius:10px;background:rgba(255,255,255,.2);display:grid;place-items:center}
+  .tip b{font-size:15px;display:block;margin-bottom:3px}
+  .tip p{margin:0;font-size:13px;opacity:.92;line-height:1.5}
 
-  .kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:11px 2px;border-bottom:1px solid var(--line)}
   .kv:last-child{border-bottom:0}
-  .kv .k{color:var(--muted);font-size:13.5px}.kv .v{font-weight:600;font-size:13.5px;text-align:right}
-
-  .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
-  .switch .lbl{font-size:14.5px;font-weight:600}.switch .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
-  .toggle{position:relative;width:48px;height:28px;flex:0 0 auto}
+  .kv .k{color:var(--muted);font-size:14px}.kv .v{font-weight:700;font-size:14px;text-align:right}
+  .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px}
+  .switch .lbl{font-size:15px;font-weight:600}.switch .sub2{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .toggle{position:relative;width:50px;height:30px;flex:0 0 auto}
   .toggle input{opacity:0;width:100%;height:100%;margin:0}
   .toggle .track{position:absolute;inset:0;background:var(--line-2);border-radius:999px;transition:.2s}
-  .toggle .knob{position:absolute;top:3px;left:3px;width:22px;height:22px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
-  .toggle input:checked+.track{background:var(--fresh)}
+  .toggle .knob{position:absolute;top:3px;left:3px;width:24px;height:24px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .toggle input:checked+.track{background:var(--green)}
   .toggle input:checked~.knob{left:23px}
-  .warnbox{background:#fbeecd;color:var(--amber-ink);border-radius:12px;padding:11px 13px;font-size:12.5px;line-height:1.5;margin-top:10px}
-  .okbox{background:#e6f4ec;color:var(--fresh-ink);border-radius:12px;padding:11px 13px;font-size:12.5px;line-height:1.5;margin-top:10px}
-  .file-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-  #reader-file{position:absolute;width:1px;height:1px;overflow:hidden;left:-9999px}
+  .infobox{background:var(--fieldbg);border-radius:14px;padding:13px;font-size:12.5px;line-height:1.55;color:var(--ink-2);margin-top:12px}
 
-  /* Nákupní seznam */
-  .buy{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
-    padding:10px 12px;margin:9px 0;display:flex;align-items:center;gap:10px}
-  .buy .check{width:30px;height:30px;flex:0 0 auto;border-radius:50%;border:2px solid var(--line-2);background:var(--card);
-    color:transparent;display:grid;place-items:center}
-  .buy .check.on{background:var(--fresh);border-color:var(--fresh);color:#fff}
+  /* Pozvánkový kód */
+  .invite{display:flex;align-items:center;gap:10px;background:var(--black);color:#fff;border-radius:16px;padding:15px 16px;margin:6px 0 12px}
+  .invite .code{font-size:26px;font-weight:800;letter-spacing:.22em;flex:1}
+  .invite .cp{background:rgba(255,255,255,.16);color:#fff;border-radius:11px;padding:10px 13px;font-weight:700;font-size:13px}
+  .members{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  .member{display:flex;align-items:center;gap:8px;background:var(--fieldbg);border-radius:999px;padding:7px 13px;font-size:13.5px;font-weight:600}
+  .member .av{width:24px;height:24px;border-radius:50%;background:var(--green);color:#06341c;display:grid;place-items:center;font-size:12px;font-weight:800}
+
+  /* Nákupní řádek */
+  .buy{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}
+  .buy:last-child{border-bottom:0}
+  .buy .chk{width:30px;height:30px;flex:0 0 auto;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line-2);color:transparent;display:grid;place-items:center;transition:.12s}
+  .buy .chk.on{background:var(--green);box-shadow:none;color:#fff}
   .buy-main{flex:1;min-width:0}
-  .buy-name{font-weight:700;font-size:15.5px;word-break:break-word}
+  .buy-name{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .buy-meta{color:var(--muted);font-size:12.5px;margin-top:1px}
-  .buy.done .buy-name{text-decoration:line-through;color:var(--muted)}
-  .buy .qtybox button{width:30px;height:30px;font-size:16px}
-  .buy .qtybox span{min-width:34px}
-  .buy .icon-btn{width:32px;height:32px}
+  .buy.done .buy-name{text-decoration:line-through;color:var(--muted-2)}
+  .mini-step{display:flex;align-items:center;border-radius:10px;background:var(--fieldbg);overflow:hidden}
+  .mini-step button{width:30px;height:30px;font-size:16px;font-weight:700;color:var(--ink)}
+  .mini-step span{min-width:30px;text-align:center;font-size:13px;font-weight:700}
+  .iconbtn{width:34px;height:34px;border-radius:10px;background:var(--fieldbg);display:grid;place-items:center;color:var(--muted)}
+  .iconbtn.red{color:var(--red)}
 
-  nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.94);
-    backdrop-filter:saturate(1.4) blur(10px);border-top:1px solid var(--line);
-    display:flex;padding:6px 4px calc(6px + var(--safe-b));max-width:640px;margin:0 auto}
-  .tab{flex:1;border:0;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;
-    padding:7px 2px;border-radius:12px;font-size:10.5px;font-weight:600}
-  .tab svg{width:22px;height:22px}
-  .tab.on{color:var(--pine)}
-  .ico-wrap{position:relative}
-  .badge-num{position:absolute;transform:translate(11px,-4px);min-width:16px;height:16px;padding:0 4px;border-radius:999px;
-    color:#fff;font-size:10px;font-weight:800;display:none;align-items:center;justify-content:center}
+  /* FAB */
+  .fab{position:fixed;right:calc(50% - 300px + 20px);bottom:calc(96px + var(--safe-b));z-index:35;width:60px;height:60px;border-radius:20px;background:var(--black);color:#fff;display:grid;place-items:center;box-shadow:0 10px 26px rgba(0,0,0,.3)}
+  @media (max-width:632px){.fab{right:20px}}
+  .fab:active{transform:scale(.94)}
+
+  /* Spodní navigace */
+  nav.tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--safe-b));z-index:30;
+    background:var(--black);border-radius:999px;display:flex;gap:2px;padding:6px;box-shadow:0 12px 34px rgba(0,0,0,.28);max-width:calc(100vw - 28px)}
+  .tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 16px;border-radius:999px;color:#9a9aa2;font-size:10.5px;font-weight:600;position:relative}
+  .tab svg{width:21px;height:21px}
+  .tab.on{background:#fff;color:var(--black)}
+  .badge-num{position:absolute;top:3px;right:9px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--red);color:#fff;font-size:9.5px;font-weight:800;display:none;align-items:center;justify-content:center}
   .badge-num.show{display:inline-flex}
-  .badge-num.alert{background:var(--rust)}
-  .badge-num.info{background:var(--pine)}
 
-  #toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%) translateY(20px);
-    background:var(--ink);color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;font-weight:600;
-    box-shadow:0 8px 30px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:90vw;text-align:center}
+  #toast{position:fixed;left:50%;bottom:calc(100px + var(--safe-b));transform:translateX(-50%) translateY(18px);
+    background:var(--ink);color:#fff;padding:13px 18px;border-radius:14px;font-size:14px;font-weight:600;
+    box-shadow:0 10px 34px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:88vw;text-align:center}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-  .modal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;background:rgba(10,18,15,.45)}
+  .modal{position:fixed;inset:0;z-index:70;display:none;align-items:flex-end;justify-content:center;background:rgba(10,10,12,.45)}
   .modal.show{display:flex}
-  .sheet{background:var(--paper);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + var(--safe-b));
-    max-height:90vh;overflow:auto;animation:up .2s ease both}
-  @keyframes up{from{transform:translateY(30px)}to{transform:none}}
-  .sheet h3{margin:0 0 6px;font-size:18px}
-  .sheet-handle{width:40px;height:4px;background:var(--line-2);border-radius:999px;margin:0 auto 12px}
-  .stepper-lg{display:flex;align-items:center;gap:10px}
-  .stepper-lg button{width:48px;height:48px;border:1px solid var(--line-2);background:var(--card);border-radius:12px;font-size:24px;font-weight:700}
-  .stepper-lg input{flex:1;text-align:center;font-size:22px;font-weight:800;padding:10px;border:1px solid var(--line-2);border-radius:12px;background:#fbfcfa}
-  .stepper-lg .u{color:var(--muted);font-weight:700;min-width:44px}
+  .sheet{background:var(--bg);width:100%;max-width:600px;border-radius:26px 26px 0 0;padding:16px 18px calc(20px + var(--safe-b));max-height:92vh;overflow:auto;animation:up .24s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes up{from{transform:translateY(34px)}to{transform:none}}
+  .sheet-handle{width:44px;height:5px;background:var(--line-2);border-radius:999px;margin:0 auto 14px}
+  .sheet h3{margin:0 0 10px;font-size:19px;font-weight:800}
+  #reader{width:100%;border-radius:16px;overflow:hidden;background:#0d1512;min-height:60px}
+  .scan-hint{font-size:12.5px;color:var(--muted);text-align:center;margin-top:9px}
+  .code-found{display:none;align-items:center;gap:8px;background:var(--green-soft);color:var(--green-ink);padding:12px 13px;border-radius:12px;font-weight:700;font-size:14px;margin-top:11px}
+  .code-found.show{display:flex}
+  .file-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  #reader-file{position:absolute;width:1px;height:1px;overflow:hidden;left:-9999px}
+  .detail-head{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+  .detail-head .thumb{width:60px;height:60px;font-size:30px}
+  .stepper-lg{display:flex;align-items:center;gap:10px;margin-top:6px}
+  .stepper-lg button{width:52px;height:52px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line-2);font-size:26px;font-weight:700}
+  .stepper-lg input{flex:1;text-align:center;font-size:24px;font-weight:800;padding:12px;border:0;border-radius:14px;background:var(--card);box-shadow:var(--shadow-sm)}
+  .stepper-lg .u{color:var(--muted);font-weight:700;min-width:42px}
+  .greet{font-size:14px;color:var(--muted);margin:-6px 2px 14px}
 </style>
 </head>
 <body>
-
-<header class="appbar">
-  <div class="summary">
-    <button class="pill rust"  onclick="filtrujZeSouhrnu('prosle')"><b id="cntProsle">0</b><span>prošlé</span></button>
-    <button class="pill amber" onclick="filtrujZeSouhrnu('brzy')"><b id="cntBrzy">0</b><span>brzy skončí</span></button>
-    <button class="pill fresh" onclick="filtrujZeSouhrnu('ok')"><b id="cntOk">0</b><span>v pořádku</span></button>
-  </div>
-</header>
-
 <main>
-  <!-- ===== INVENTÁŘ ===== -->
-  <section class="view active" id="view-inventar">
-    <div class="seg">
-      <button class="seg-btn on" data-m="lednice" onclick="nastavMisto('lednice')">❄️ Lednice <em id="segLed">0</em><span class="segdot" id="dotLed"></span></button>
-      <button class="seg-btn" data-m="trvanlive" onclick="nastavMisto('trvanlive')">🥫 Trvanlivé <em id="segTrv">0</em><span class="segdot" id="dotTrv"></span></button>
-    </div>
-    <div class="toolbar">
-      <div class="search">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="hledej" type="search" placeholder="Hledat název nebo kód…" oninput="vykresliInventar()">
-      </div>
-      <div class="chips" id="filtrChips">
-        <button class="chip on" data-f="vse" onclick="nastavFiltr('vse')">Vše</button>
-        <button class="chip" data-f="prosle" onclick="nastavFiltr('prosle')">Prošlé</button>
-        <button class="chip" data-f="brzy" onclick="nastavFiltr('brzy')">Brzy</button>
-        <button class="chip" data-f="ok" onclick="nastavFiltr('ok')">V pořádku</button>
-      </div>
-      <div class="sortline">
-        <label class="f" style="margin:0;color:var(--muted)">Řadit</label>
-        <select id="razeni" onchange="vykresliInventar()">
-          <option value="spotreba">Podle spotřeby (nejdřív hrozící)</option>
-          <option value="nazev">Podle názvu</option>
-          <option value="nove">Naposledy přidané</option>
-          <option value="stare">Od nejstarších (nejdřív dojíst)</option>
-        </select>
+  <!-- ===================== DOMŮ ===================== -->
+  <section class="view active" id="view-home">
+    <div class="head"><h1>Domů</h1><button class="gear" onclick="prepni('nastaveni')" aria-label="Nastavení">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 7 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3.6 15H3.5a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 5 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9 4.6h.1A1.6 1.6 0 0 0 11 3.5V3.5a2 2 0 1 1 4 0v.1A1.6 1.6 0 0 0 17 5a1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.6 1.6 0 0 0 21 9v.1a1.6 1.6 0 0 0 0 3.8z"/></svg>
+    </button></div>
+    <div class="greet" id="greet">Vítej ve spíži</div>
+
+    <div class="panel">
+      <p class="big-num" id="homeExpNum">0 položek</p>
+      <p class="sub">brzy skončí nebo jsou prošlé</p>
+      <div class="stat2">
+        <div class="stat"><div class="ic r">⚠️</div><b id="homeProsle">0</b><span>prošlé</span></div>
+        <div class="stat"><div class="ic" style="background:var(--orange-soft);color:#9a6512">⏳</div><b id="homeBrzy">0</b><span>brzy skončí</span></div>
       </div>
     </div>
-    <div id="seznam"></div>
+
+    <div class="panel">
+      <div class="panel-h"><h2>Brzy spotřebovat</h2><button class="link" onclick="prepni('expiring')">Vše →</button></div>
+      <div id="homeExpList"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h"><h2>Nákupní seznam</h2></div>
+      <div class="row" style="margin:6px 0 2px">
+        <div style="flex:2"><input class="field" id="nkNazev" placeholder="Co koupit…"></div>
+        <div style="flex:0 0 96px"><input class="field" id="nkQty" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
+      </div>
+      <button class="btn dark" style="margin-top:10px" onclick="pridejRucneNaSeznam()">Přidat na seznam</button>
+      <div id="homeNakup" style="margin-top:6px"></div>
+      <div id="nakupAkce" style="display:none;margin-top:8px">
+        <div class="btn-row"><button class="btn soft" onclick="smazOdskrtnute()">Smazat odškrtnuté</button><button class="btn red" onclick="vymazSeznam()">Vymazat vše</button></div>
+      </div>
+    </div>
   </section>
 
-  <!-- ===== PŘIDAT ===== -->
-  <section class="view" id="view-pridat">
-    <div class="card">
-      <h3>Naskenovat kód</h3>
-      <p class="hint">Namiř foťák na čárový kód. Při prvním použití povol přístup ke kameře.</p>
-      <div id="reader"></div>
-      <div class="btn-row" style="margin-top:10px">
-        <button class="btn fresh" id="scanBtn" onclick="prepniSkener()">Spustit kameru</button>
-        <button class="btn ghost" onclick="document.getElementById('fotoInput').click()">Vyfotit / z galerie</button>
+  <!-- ===================== SPÍŽ (My Food) ===================== -->
+  <section class="view" id="view-food">
+    <div class="head"><h1>Spíž</h1><button class="gear" onclick="prepni('nastaveni')" aria-label="Nastavení">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 7 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3.6 15H3.5a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 5 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9 4.6h.1A1.6 1.6 0 0 0 11 3.5V3.5a2 2 0 1 1 4 0v.1A1.6 1.6 0 0 0 17 5a1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.6 1.6 0 0 0 21 9v.1a1.6 1.6 0 0 0 0 3.8z"/></svg>
+    </button></div>
+
+    <div class="searchrow">
+      <div class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="hledej" type="search" placeholder="Hledat potraviny…" oninput="vykresliFood()">
       </div>
-      <input id="fotoInput" class="file-hidden" type="file" accept="image/*" capture="environment" onchange="skenujZFotky(event)">
-      <div class="code-found" id="codeFound">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>
-        <span id="codeFoundTxt"></span>
-      </div>
-      <p class="scan-hint">Po načtení kódu se vyplní formulář níže.</p>
+      <button class="filter-btn" id="filterBtn" onclick="prepniTrideni()" aria-label="Řazení">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h11M4 12h8M4 17h5"/><circle cx="18" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="12" cy="17" r="2"/></svg>
+      </button>
     </div>
 
-    <div class="card">
-      <h3 id="formTitle">Ruční zadání položky</h3>
+    <div class="segs" id="segMista">
+      <button class="segc on" data-m="vse" onclick="nastavMisto('vse')">Vše <span id="cVse">0</span></button>
+      <button class="segc" data-m="lednice" onclick="nastavMisto('lednice')">Lednice <span id="cLed">0</span></button>
+      <button class="segc" data-m="mrazak" onclick="nastavMisto('mrazak')">Mražák <span id="cMra">0</span></button>
+      <button class="segc" data-m="trvanlive" onclick="nastavMisto('trvanlive')">Trvanlivé <span id="cTrv">0</span></button>
+    </div>
 
-      <label class="f">Kam patří</label>
-      <div class="seg small" id="formMisto">
-        <button type="button" class="seg-btn on" data-m="lednice" onclick="nastavFormMisto('lednice')">❄️ Lednice</button>
-        <button type="button" class="seg-btn" data-m="trvanlive" onclick="nastavFormMisto('trvanlive')">🥫 Trvanlivé</button>
+    <div class="panel">
+      <div class="panel-h"><h2 id="foodTitle">Všechny položky</h2></div>
+      <div id="seznam"></div>
+    </div>
+  </section>
+
+  <!-- ===================== SPOTŘEBA (Expiring) ===================== -->
+  <section class="view" id="view-expiring">
+    <div class="head"><h1>Spotřeba</h1><button class="gear" onclick="prepni('nastaveni')" aria-label="Nastavení">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 7 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3.6 15H3.5a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 5 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9 4.6h.1A1.6 1.6 0 0 0 11 3.5V3.5a2 2 0 1 1 4 0v.1A1.6 1.6 0 0 0 17 5a1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.6 1.6 0 0 0 21 9v.1a1.6 1.6 0 0 0 0 3.8z"/></svg>
+    </button></div>
+    <div class="panel"><div class="panel-h"><h2>Prošlé</h2></div><div id="expProsle"></div></div>
+    <div class="panel"><div class="panel-h"><h2>Brzy skončí</h2></div><div id="expBrzy"></div></div>
+  </section>
+
+  <!-- ===================== PŘEHLED (Insights) ===================== -->
+  <section class="view" id="view-insights">
+    <div class="head"><h1>Přehled</h1><button class="gear" onclick="prepni('nastaveni')" aria-label="Nastavení">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 7 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3.6 15H3.5a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 5 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9 4.6h.1A1.6 1.6 0 0 0 11 3.5V3.5a2 2 0 1 1 4 0v.1A1.6 1.6 0 0 0 17 5a1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.6 1.6 0 0 0 21 9v.1a1.6 1.6 0 0 0 0 3.8z"/></svg>
+    </button></div>
+
+    <div class="panel">
+      <p class="big-num"><span id="insTotal">0</span> položek</p>
+      <p class="sub">Spotřebováno včas (před koncem data)</p>
+      <div class="prog"><i id="insProg" style="width:0%"></i></div>
+      <div style="text-align:right;font-size:12.5px;font-weight:700;color:var(--blue);margin-top:5px"><span id="insPct">0</span> %</div>
+      <div class="stat2">
+        <div class="stat"><div class="ic g">🥗</div><b id="insUsed">0</b><span>spotřebováno</span></div>
+        <div class="stat"><div class="ic r">🗑️</div><b id="insWasted">0</b><span>vyhozeno</span></div>
       </div>
+    </div>
 
+    <div class="panel">
+      <div class="panel-h"><h2>Aktivita</h2><span class="link">Poslední 4 týdny</span></div>
+      <div class="bars" id="insBars"></div>
+      <div class="legend"><span><i style="background:var(--green)"></i>Spotřebováno</span><span><i style="background:var(--red)"></i>Vyhozeno</span></div>
+    </div>
+
+    <div class="tip" id="insTip" style="display:none">
+      <div class="ic">💡</div>
+      <div><b id="insTipT">Tip</b><p id="insTipP"></p></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h"><h2>Nejvíc se vyhazuje</h2></div>
+      <div id="insWorst"></div>
+    </div>
+  </section>
+
+  <!-- ===================== PŘIDAT ===================== -->
+  <section class="view" id="view-pridat">
+    <div class="head"><h1>Přidat</h1><button class="gear" onclick="prepni('home')" aria-label="Zavřít">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button></div>
+
+    <div class="panel">
+      <div class="panel-h"><h2>Naskenovat kód</h2></div>
+      <p class="sub" style="margin-top:0">Namiř foťák na čárový kód</p>
+      <div id="reader"></div>
+      <div class="btn-row" style="margin-top:11px">
+        <button class="btn green" id="scanBtn" onclick="prepniSkener()">Spustit kameru</button>
+        <button class="btn ghost" onclick="document.getElementById('fotoInput').click()">Z galerie</button>
+      </div>
+      <input id="fotoInput" class="file-hidden" type="file" accept="image/*" capture="environment" onchange="skenujZFotky(event)">
+      <div class="code-found" id="codeFound"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span id="codeFoundTxt"></span></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h"><h2 id="formTitle">Nová položka</h2></div>
+      <label class="f">Kam patří</label>
+      <div class="seg3" id="formMisto">
+        <button type="button" class="on" data-m="lednice" onclick="nastavFormMisto('lednice')">❄️ Lednice</button>
+        <button type="button" data-m="mrazak" onclick="nastavFormMisto('mrazak')">🧊 Mražák</button>
+        <button type="button" data-m="trvanlive" onclick="nastavFormMisto('trvanlive')">🥫 Trvanlivé</button>
+      </div>
       <label class="f" for="fNazev">Název *</label>
       <input class="field" id="fNazev" list="katNazvy" placeholder="Např. Mléko polotučné 1,5 %">
-
       <div class="row">
-        <div>
-          <label class="f" for="fKod">Čárový kód</label>
-          <input class="field" id="fKod" inputmode="numeric" placeholder="zadej nebo naskenuj">
-        </div>
-        <div>
-          <label class="f" for="fKategorie">Kategorie</label>
-          <input class="field" id="fKategorie" list="katList" placeholder="Ostatní">
-        </div>
+        <div><label class="f" for="fKod">Čárový kód</label><input class="field" id="fKod" inputmode="numeric" placeholder="zadej nebo naskenuj"></div>
+        <div><label class="f" for="fKategorie">Kategorie</label><input class="field" id="fKategorie" list="katList" placeholder="Ostatní"></div>
       </div>
-      <button class="btn ghost" type="button" style="margin-top:9px" onclick="nactiPodleKodu()">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14"/></svg>
-        Načíst údaje podle kódu
-      </button>
-
+      <button class="btn soft" type="button" style="margin-top:10px" onclick="nactiPodleKodu()">Načíst údaje podle kódu</button>
       <div class="row">
         <div><label class="f" for="fMnozstvi">Množství</label><input class="field" id="fMnozstvi" type="number" min="0" step="1" value="1" inputmode="decimal"></div>
         <div><label class="f" for="fJednotka">Jednotka</label>
-          <select class="field" id="fJednotka"><option>ks</option><option>balení</option><option>g</option><option>kg</option><option>ml</option><option>l</option></select>
-        </div>
+          <select class="field" id="fJednotka"><option>ks</option><option>balení</option><option>g</option><option>kg</option><option>ml</option><option>l</option></select></div>
       </div>
-
       <label class="f" for="fSpotreba">Datum spotřeby *</label>
       <input class="field" id="fSpotreba" type="date">
       <label class="f" for="fPoznamka">Poznámka</label>
-      <textarea class="field" id="fPoznamka" placeholder="Např. otevřené, spotřebovat do 3 dnů"></textarea>
-
-      <div style="height:12px"></div>
-      <button class="btn primary" onclick="ulozZFormulare()">Uložit položku</button>
-      <button class="btn ghost" onclick="vycistiFormular()">Vyčistit formulář</button>
+      <textarea class="field" id="fPoznamka" placeholder="Např. otevřené"></textarea>
+      <div style="height:14px"></div>
+      <button class="btn dark" onclick="ulozZFormulare()">Uložit položku</button>
+      <button class="btn soft" onclick="vycistiFormular()">Vyčistit</button>
     </div>
   </section>
 
-  <!-- ===== NÁKUPNÍ SEZNAM ===== -->
-  <section class="view" id="view-seznam">
-    <div class="card">
-      <h3>Přidat na seznam</h3>
-      <div class="row">
-        <div style="flex:2"><input class="field" id="nkNazev" placeholder="Co koupit…"></div>
-        <div style="flex:1"><input class="field" id="nkQty" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
-      </div>
-      <div style="height:10px"></div>
-      <button class="btn primary" onclick="pridejRucneNaSeznam()">Přidat na seznam</button>
-    </div>
-    <div id="seznamNakup"></div>
-    <div id="seznamAkce" style="display:none">
-      <div class="btn-row">
-        <button class="btn ghost" onclick="smazOdskrtnute()">Smazat odškrtnuté</button>
-        <button class="btn rust" onclick="vymazSeznam()">Vymazat vše</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== WEB / PŘENOS ===== -->
-  <section class="view" id="view-sync">
-    <div class="card">
-      <h3>Přehled</h3>
-      <div class="kv"><span class="k">Položek ve spíži</span><span class="v" id="syncCntLocal">0</span></div>
-      <div class="kv"><span class="k">Na nákupním seznamu</span><span class="v" id="syncCntNakup">0</span></div>
-      <div class="kv"><span class="k">Naposledy upraveno</span><span class="v" id="syncLast">—</span></div>
-    </div>
-
-    <div class="card">
-      <h3>Stáhnout z webu</h3>
-      <p class="hint">Stáhne poslední verzi uloženou na webu.</p>
-      <div class="btn-row">
-        <button class="btn ghost" onclick="stahniZWebu('slouc')">Sloučit</button>
-        <button class="btn ghost" onclick="stahniZWebu('nahrad')">Nahradit</button>
-      </div>
-      <p class="scan-hint" style="margin-top:8px">Sloučit = doplní a aktualizuje. Nahradit = přepíše tvá data verzí z webu.</p>
-    </div>
-
-    <div class="card">
-      <h3>Přenos mezi zařízeními</h3>
-      <p class="hint">Přenes celý inventář i seznam odkazem – z telefonu do počítače nebo naopak.</p>
-      <button class="btn primary" onclick="sdilejOdkazem()">Sdílet odkazem</button>
-      <button class="btn ghost" onclick="otevriVlozit()">Vložit odkaz z jiného zařízení</button>
-    </div>
-
-    <div class="card">
-      <h3>Záloha</h3>
-      <p class="hint">Ulož si data do souboru, nebo je později načti zpět.</p>
-      <div class="btn-row">
-        <button class="btn ghost" onclick="exportSouboru()">Uložit zálohu</button>
-        <button class="btn ghost" onclick="document.getElementById('importInput').click()">Načíst zálohu</button>
-      </div>
-      <input id="importInput" class="file-hidden" type="file" accept="application/json,.json" onchange="importSouboru(event)">
-    </div>
-  </section>
-
-  <!-- ===== NASTAVENÍ ===== -->
+  <!-- ===================== NASTAVENÍ ===================== -->
   <section class="view" id="view-nastaveni">
-    <div class="card">
-      <h3>Upozornění na spotřebu</h3>
+    <div class="head"><h1>Nastavení</h1><button class="gear" onclick="prepni('home')" aria-label="Zavřít">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button></div>
+
+    <!-- Účet / domácnost -->
+    <div class="panel" id="authCard">
+      <div class="panel-h"><h2>Sdílená domácnost</h2></div>
+      <p class="sub" style="margin-top:0">Přihlas se a sdílej spíž s celou domácností. Každý přidává a ubírá; všichni vidí totéž hned.</p>
+      <label class="f" for="authEmail">E-mail</label>
+      <input class="field" id="authEmail" type="email" autocapitalize="off" spellcheck="false" placeholder="jmeno@email.cz">
+      <label class="f" for="authPass">Heslo</label>
+      <input class="field" id="authPass" type="password" placeholder="alespoň 6 znaků">
+      <div style="height:13px"></div>
+      <button class="btn dark" onclick="prihlas()">Přihlásit se</button>
+      <button class="btn soft" onclick="registruj()">Vytvořit účet</button>
+    </div>
+
+    <div class="panel" id="acctCard" style="display:none">
+      <div class="panel-h"><h2>Účet</h2></div>
+      <div class="kv"><span class="k">Přihlášen(a)</span><span class="v" id="acctEmail">—</span></div>
+      <div id="domList"></div>
+      <div style="height:12px"></div>
+      <button class="btn soft" onclick="odhlas()">Odhlásit se</button>
+    </div>
+
+    <div class="panel" id="createCard" style="display:none">
+      <div class="panel-h"><h2>Založit domácnost</h2></div>
+      <label class="f" for="hName">Název</label><input class="field" id="hName" placeholder="Např. Doma">
+      <label class="f" for="hDisp">Tvé jméno</label><input class="field" id="hDisp" placeholder="Např. Magda">
+      <div style="height:12px"></div>
+      <button class="btn green" onclick="zalozDomacnost()">Založit a získat kód</button>
+    </div>
+
+    <div class="panel" id="joinCard" style="display:none">
+      <div class="panel-h"><h2>Připojit se ke kódu</h2></div>
+      <label class="f" for="jCode">Kód domácnosti</label>
+      <input class="field" id="jCode" autocapitalize="characters" spellcheck="false" placeholder="např. K7P2QX" style="letter-spacing:.14em;font-weight:700;text-transform:uppercase">
+      <label class="f" for="jDisp">Tvé jméno</label><input class="field" id="jDisp" placeholder="Např. Vašek">
+      <div style="height:12px"></div>
+      <button class="btn dark" onclick="pripojDomacnost()">Připojit se</button>
+    </div>
+
+    <div class="panel" id="hhCard" style="display:none">
+      <div class="panel-h"><h2 id="hhName">Domácnost</h2></div>
+      <p class="sub" style="margin-top:0">Sdílej kód, aby se ostatní připojili:</p>
+      <div class="invite"><span class="code" id="hhCode">——————</span><button class="cp" onclick="sdilejKod()">Sdílet</button></div>
+      <div class="members" id="hhMembers"></div>
+      <div style="height:14px"></div>
+      <button class="btn soft" onclick="prepniNaLokal()">Jen toto zařízení</button>
+      <button class="btn red" onclick="opustDomacnost()">Opustit domácnost</button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h"><h2>Upozornění</h2></div>
       <label class="f" for="prahDni">Upozornit, kolik dní předem</label>
       <input class="field" id="prahDni" type="number" min="0" step="1" value="3" onchange="ulozNastaveni();osvezVse()">
-      <div class="switch">
-        <div><div class="lbl">Systémová oznámení</div><div class="sub">Zapne upozornění mimo aplikaci (dle prohlížeče).</div></div>
-        <label class="toggle"><input type="checkbox" id="notifSwitch" onchange="prepniNotifikace()"><span class="track"></span><span class="knob"></span></label>
-      </div>
-      <button class="btn ghost" onclick="zkontrolujUpozorneni(true)">Zkontrolovat spotřebu teď</button>
-      <div class="warnbox">Nejspolehlivější je přidat aplikaci na plochu – pak umí připomínat i sama. Oznámení se také objeví, kdykoli aplikaci otevřeš. Na iPhonu je potřeba novější systém.</div>
+      <div class="switch"><div><div class="lbl">Systémová oznámení</div><div class="sub2">Upozornění i mimo aplikaci.</div></div>
+        <label class="toggle"><input type="checkbox" id="notifSwitch" onchange="prepniNotifikace()"><span class="track"></span><span class="knob"></span></label></div>
+      <button class="btn soft" onclick="zkontrolujUpozorneni(true)">Zkontrolovat teď</button>
+      <div class="infobox">Po přidání na plochu umí aplikace připomínat i sama na pozadí. Na iPhonu je potřeba novější systém.</div>
     </div>
 
-    <div class="card">
-      <h3>Skenování</h3>
-      <div class="switch">
-        <div><div class="lbl">Dohledat název podle kódu</div><div class="sub">Zkusí najít název v databázi Open Food Facts (potřebuje internet).</div></div>
-        <label class="toggle"><input type="checkbox" id="offSwitch" checked onchange="ulozNastaveni()"><span class="track"></span><span class="knob"></span></label>
-      </div>
+    <div class="panel">
+      <div class="panel-h"><h2>Skenování</h2></div>
+      <div class="switch"><div><div class="lbl">Dohledat název podle kódu</div><div class="sub2">Z databáze Open Food Facts (online).</div></div>
+        <label class="toggle"><input type="checkbox" id="offSwitch" checked onchange="ulozNastaveni()"><span class="track"></span><span class="knob"></span></label></div>
     </div>
 
-    <div class="card">
-      <h3>Data</h3>
-      <div class="kv"><span class="k">Položek ve spíži</span><span class="v" id="setCnt">0</span></div>
+    <div class="panel">
+      <div class="panel-h"><h2>Data a záloha</h2></div>
+      <div class="kv"><span class="k">Lednice / Mražák / Trvanlivé</span><span class="v" id="setCnts">0 / 0 / 0</span></div>
       <div class="kv"><span class="k">Na nákupním seznamu</span><span class="v" id="setCntNakup">0</span></div>
-      <div style="height:10px"></div>
-      <button class="btn rust" onclick="smazVse()">Smazat všechna data</button>
-    </div>
-
-    <div class="card">
-      <h3>O aplikaci</h3>
-      <p class="hint">Spíž funguje i bez internetu. Data jsou uložená v tomto zařízení; přenést je můžeš zálohou nebo odkazem.</p>
+      <div style="height:12px"></div>
+      <div class="btn-row"><button class="btn soft" onclick="exportSouboru()">Uložit zálohu</button><button class="btn soft" onclick="document.getElementById('importInput').click()">Načíst zálohu</button></div>
+      <input id="importInput" class="file-hidden" type="file" accept="application/json,.json" onchange="importSouboru(event)">
+      <button class="btn soft" style="margin-top:10px" onclick="sdilejOdkazem()">Sdílet odkazem</button>
+      <button class="btn soft" onclick="otevriVlozit()">Vložit odkaz</button>
+      <button class="btn red" style="margin-top:10px" onclick="smazVse()">Smazat všechna data</button>
     </div>
   </section>
 </main>
 
-<datalist id="katList">
-  <option>Mléčné</option><option>Pečivo</option><option>Maso a uzeniny</option><option>Zelenina</option><option>Ovoce</option>
-  <option>Nápoje</option><option>Trvanlivé</option><option>Mražené</option><option>Koření</option><option>Ostatní</option>
-</datalist>
+<datalist id="katList"><option>Mléčné</option><option>Pečivo</option><option>Maso a uzeniny</option><option>Zelenina</option><option>Ovoce</option><option>Nápoje</option><option>Trvanlivé</option><option>Mražené</option><option>Koření</option><option>Ostatní</option></datalist>
 <datalist id="katNazvy"></datalist>
 
+<button class="fab" onclick="prepni('pridat')" aria-label="Přidat položku">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+</button>
+
 <nav class="tabbar">
-  <button class="tab on" id="tab-inventar" onclick="prepni('inventar')">
-    <span class="ico-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="badge-num alert" id="badgeInv">0</span></span>
-    Inventář
-  </button>
-  <button class="tab" id="tab-pridat" onclick="prepni('pridat')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 5v14M5 12h14"/></svg>
-    Přidat
-  </button>
-  <button class="tab" id="tab-seznam" onclick="prepni('seznam')">
-    <span class="ico-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M6 6 5 3H3"/></svg><span class="badge-num info" id="badgeSez">0</span></span>
-    Seznam
-  </button>
-  <button class="tab" id="tab-sync" onclick="prepni('sync')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12a9 9 0 0 1-9 9M3 12a9 9 0 0 1 9-9"/><path d="M3 4v5h5M21 20v-5h-5"/></svg>
-    Web
-  </button>
-  <button class="tab" id="tab-nastaveni" onclick="prepni('nastaveni')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 7 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3.6 15H3.5a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 5 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9 4.6h.1A1.6 1.6 0 0 0 11 3.5V3.5a2 2 0 1 1 4 0v.1A1.6 1.6 0 0 0 17 5a1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.6 1.6 0 0 0 21 9v.1a1.6 1.6 0 0 0 0 3.8z"/></svg>
-    Nastavení
-  </button>
+  <button class="tab on" id="tab-home" onclick="prepni('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Domů</button>
+  <button class="tab" id="tab-food" onclick="prepni('food')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 3h12l-1 7a5 5 0 0 1-10 0z"/><path d="M12 10v11"/></svg>Spíž</button>
+  <button class="tab" id="tab-expiring" onclick="prepni('expiring')">
+    <span style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg><span class="badge-num" id="badgeExp">0</span></span>Spotřeba</button>
+  <button class="tab" id="tab-insights" onclick="prepni('insights')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Přehled</button>
 </nav>
 
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="reader-file"></div>
 
-<!-- Modál: editace položky -->
+<!-- Detail položky -->
+<div class="modal" id="detailModal">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="detail-head"><div class="thumb" id="dThumb">❄️</div><div><h3 id="dName" style="margin:0">—</h3><div class="sub" id="dSub" style="margin:2px 0 0"></div></div></div>
+    <label class="f">Kolik</label>
+    <div class="stepper-lg"><button type="button" onclick="dQty(-1)">−</button><input id="dQty" type="number" min="1" step="1" value="1" inputmode="numeric"><span class="u" id="dUnit">ks</span><button type="button" onclick="dQty(1)">+</button></div>
+    <div style="height:14px"></div>
+    <div class="btn-row"><button class="btn green" onclick="akceSpotreba('pouzito')">Snědeno</button><button class="btn red" onclick="akceSpotreba('vyhozeno')">Vyhodit</button></div>
+    <button class="btn soft" style="margin-top:10px" onclick="akceNaSeznam()">Na nákupní seznam</button>
+    <div class="btn-row" style="margin-top:10px"><button class="btn ghost" onclick="otevriEditaci()">Upravit</button><button class="btn soft" onclick="smazPolozku()">Smazat</button></div>
+    <button class="btn soft" style="margin-top:10px" onclick="zavriModal('detailModal')">Zavřít</button>
+  </div>
+</div>
+
+<!-- Editace -->
 <div class="modal" id="editModal">
   <div class="sheet">
     <div class="sheet-handle"></div>
     <h3>Upravit položku</h3>
     <input type="hidden" id="eId">
     <label class="f">Kam patří</label>
-    <div class="seg small" id="eMisto">
-      <button type="button" class="seg-btn on" data-m="lednice" onclick="nastavEditMisto('lednice')">❄️ Lednice</button>
-      <button type="button" class="seg-btn" data-m="trvanlive" onclick="nastavEditMisto('trvanlive')">🥫 Trvanlivé</button>
+    <div class="seg3" id="eMisto">
+      <button type="button" class="on" data-m="lednice" onclick="nastavEditMisto('lednice')">❄️ Lednice</button>
+      <button type="button" data-m="mrazak" onclick="nastavEditMisto('mrazak')">🧊 Mražák</button>
+      <button type="button" data-m="trvanlive" onclick="nastavEditMisto('trvanlive')">🥫 Trvanlivé</button>
     </div>
-    <label class="f" for="eNazev">Název *</label>
-    <input class="field" id="eNazev">
-    <div class="row">
-      <div><label class="f" for="eKod">Čárový kód</label><input class="field" id="eKod" inputmode="numeric"></div>
-      <div><label class="f" for="eKategorie">Kategorie</label><input class="field" id="eKategorie" list="katList"></div>
-    </div>
-    <div class="row">
-      <div><label class="f" for="eMnozstvi">Množství</label><input class="field" id="eMnozstvi" type="number" min="0" step="1" inputmode="decimal"></div>
-      <div><label class="f" for="eJednotka">Jednotka</label>
-        <select class="field" id="eJednotka"><option>ks</option><option>balení</option><option>g</option><option>kg</option><option>ml</option><option>l</option></select>
-      </div>
-    </div>
-    <label class="f" for="eSpotreba">Datum spotřeby *</label>
-    <input class="field" id="eSpotreba" type="date">
-    <label class="f" for="ePoznamka">Poznámka</label>
-    <textarea class="field" id="ePoznamka"></textarea>
+    <label class="f" for="eNazev">Název *</label><input class="field" id="eNazev">
+    <div class="row"><div><label class="f" for="eKod">Čárový kód</label><input class="field" id="eKod" inputmode="numeric"></div>
+      <div><label class="f" for="eKategorie">Kategorie</label><input class="field" id="eKategorie" list="katList"></div></div>
+    <div class="row"><div><label class="f" for="eMnozstvi">Množství</label><input class="field" id="eMnozstvi" type="number" min="0" step="1" inputmode="decimal"></div>
+      <div><label class="f" for="eJednotka">Jednotka</label><select class="field" id="eJednotka"><option>ks</option><option>balení</option><option>g</option><option>kg</option><option>ml</option><option>l</option></select></div></div>
+    <label class="f" for="eSpotreba">Datum spotřeby *</label><input class="field" id="eSpotreba" type="date">
+    <label class="f" for="ePoznamka">Poznámka</label><textarea class="field" id="ePoznamka"></textarea>
     <div style="height:14px"></div>
-    <button class="btn primary" onclick="ulozEditaci()">Uložit změny</button>
-    <button class="btn ghost" onclick="zavriModal('editModal')">Zrušit</button>
+    <button class="btn dark" onclick="ulozEditaci()">Uložit změny</button>
+    <button class="btn soft" onclick="zavriModal('editModal')">Zrušit</button>
   </div>
 </div>
 
-<!-- Modál: na nákupní seznam / položka došla -->
-<div class="modal" id="naSeznamModal">
-  <div class="sheet">
-    <div class="sheet-handle"></div>
-    <h3 id="nsTitle">Na nákupní seznam</h3>
-    <p class="hint" id="nsName" style="margin-bottom:14px"></p>
-    <label class="f">Počet na seznam</label>
-    <div class="stepper-lg">
-      <button type="button" onclick="nsQty(-1)">−</button>
-      <input id="nsQty" type="number" min="1" step="1" value="1" inputmode="numeric">
-      <span class="u" id="nsUnit">ks</span>
-      <button type="button" onclick="nsQty(1)">+</button>
-    </div>
-    <div style="height:16px"></div>
-    <div id="nsButtons"></div>
-  </div>
-</div>
-
-<!-- Modál: vložit odkaz/kód -->
+<!-- Vložit odkaz -->
 <div class="modal" id="vlozModal">
   <div class="sheet">
-    <div class="sheet-handle"></div>
-    <h3>Vložit data z jiného zařízení</h3>
-    <p class="hint">Vlož sdílený odkaz (nebo jen kód za <code>#data=</code>) z druhého zařízení.</p>
+    <div class="sheet-handle"></div><h3>Vložit data z jiného zařízení</h3>
     <textarea class="field" id="vlozText" placeholder="https://…#data=…" style="min-height:90px"></textarea>
     <div style="height:12px"></div>
-    <div class="btn-row">
-      <button class="btn ghost" onclick="vlozData('slouc')">Sloučit</button>
-      <button class="btn primary" onclick="vlozData('nahrad')">Nahradit</button>
-    </div>
-    <div style="height:9px"></div>
-    <button class="btn ghost" onclick="zavriModal('vlozModal')">Zrušit</button>
+    <div class="btn-row"><button class="btn soft" onclick="vlozData('slouc')">Sloučit</button><button class="btn dark" onclick="vlozData('nahrad')">Nahradit</button></div>
+    <button class="btn soft" style="margin-top:10px" onclick="zavriModal('vlozModal')">Zrušit</button>
   </div>
 </div>
 
 <script src="html5-qrcode.min.js"></script>
+<script src="supabase.min.js"></script>
 <script>
 /* =========================================================================
-   Spíž – inventář (lednice + trvanlivé), nákupní seznam, sync bez tokenu.
+   Spíž – redesign. Lokální i sdílený (Supabase) režim. Přehled spotřeby.
    ========================================================================= */
-const KLIC_DATA = 'spiz_inventar_v2';
-const KLIC_NAST = 'spiz_nastaveni_v2';
-const DEN = 86400000;
+const CFG = { url:'https://mkbarteqipeklrhmfvkx.supabase.co', key:'sb_publishable_52uW9C4e8aqHsqgdUX0AcQ_2mYCRKjE' };
+const KLIC_DATA='spiz_inventar_v3', KLIC_NAST='spiz_nastaveni_v3', KLIC_DOM='spiz_domacnost';
+const DEN=86400000;
+const MISTA=['lednice','mrazak','trvanlive'];
+const MISTO_IKONA={lednice:'❄️',mrazak:'🧊',trvanlive:'🥫'};
+const MISTO_NAZEV={lednice:'Lednice',mrazak:'Mražák',trvanlive:'Trvanlivé'};
+const MISTO_GEN={lednice:'v lednici',mrazak:'v mražáku',trvanlive:'v trvanlivých'};
 
-let stav = { polozky: [], nakup: [], aktualizovano: null };
-let nast = { prahDni:3, notifikace:false, offLookup:true, misto:'lednice' };
-
-let aktivniFiltr = 'vse';
-let aktivniMisto = 'lednice';
-let formMistoVal = 'lednice';
-let editMistoVal = 'lednice';
-let skener = null, skenerBezi = false;
-let nsCtx = null;              // kontext modálu "na seznam"
-let pendingFromNakup = null;   // id položky ze seznamu, kterou po uložení do spíže odebereme
+let stav={ polozky:[], nakup:[], udalosti:[], aktualizovano:null };
+let nast={ prahDni:3, notifikace:false, offLookup:true, misto:'vse', razeni:'spotreba' };
+let aktivniMisto='vse';
+let formMistoVal='lednice', editMistoVal='lednice';
+let skener=null, skenerBezi=false, pendingFromNakup=null, detailId=null;
+let sb=null, session=null, domacnost=null, mojeDomacnosti=[], kanal=null, rezim='lokal', refreshTimer=null;
 
 /* ---------- Ukládání ---------- */
 function nactiVse(){
-  try{ const d=JSON.parse(localStorage.getItem(KLIC_DATA)); if(d&&Array.isArray(d.polozky)){ stav.polozky=d.polozky; stav.nakup=Array.isArray(d.nakup)?d.nakup:[]; stav.aktualizovano=d.aktualizovano||null; } }catch(e){}
+  try{ const d=JSON.parse(localStorage.getItem(KLIC_DATA)); if(d&&Array.isArray(d.polozky)){ stav.polozky=d.polozky; stav.nakup=d.nakup||[]; stav.udalosti=d.udalosti||[]; stav.aktualizovano=d.aktualizovano||null; } }catch(e){}
   try{ const n=JSON.parse(localStorage.getItem(KLIC_NAST)); if(n) nast=Object.assign(nast,n); }catch(e){}
-  aktivniMisto = nast.misto||'lednice';
+  aktivniMisto=nast.misto||'vse';
 }
-function ulozData(){
-  stav.aktualizovano = new Date().toISOString();
-  localStorage.setItem(KLIC_DATA, JSON.stringify(stav));
-  zapisSnapshot();
-  osvezVse();
-}
-function ulozNastaveni(hlaska){
-  nast.prahDni = Math.max(0, parseInt(document.getElementById('prahDni').value||'3',10));
-  nast.offLookup = document.getElementById('offSwitch').checked;
-  nast.misto = aktivniMisto;
-  localStorage.setItem(KLIC_NAST, JSON.stringify(nast));
-  if(hlaska) toast('Nastavení uloženo');
-}
+function ulozLokal(){ localStorage.setItem(KLIC_DATA, JSON.stringify(stav)); }
+function ulozData(){ stav.aktualizovano=new Date().toISOString(); ulozLokal(); zapisSnapshot(); osvezVse(); }
+function ulozNastaveni(hl){ nast.prahDni=Math.max(0,parseInt(val('prahDni')||'3',10)); nast.offLookup=document.getElementById('offSwitch').checked; nast.misto=aktivniMisto; localStorage.setItem(KLIC_NAST,JSON.stringify(nast)); if(hl)toast('Uloženo'); }
 function val(id){ return document.getElementById(id).value; }
 
 /* ---------- Datum / stav ---------- */
 function dneso(){ const d=new Date(); d.setHours(0,0,0,0); return d; }
 function naDatum(iso){ const d=new Date(iso+'T00:00:00'); d.setHours(0,0,0,0); return d; }
-function dnyDoSpotreby(iso){ return Math.round((naDatum(iso)-dneso())/DEN); }
-function stavPolozky(p){ const d=dnyDoSpotreby(p.datumSpotreby); if(d<0)return 'prosle'; if(d<=nast.prahDni)return 'brzy'; return 'ok'; }
-function popisDnu(iso){ const d=dnyDoSpotreby(iso);
-  if(d<0) return {big:Math.abs(d), small:'dní zpět', word:'PROŠLÉ'};
-  if(d===0) return {big:'!', small:'', word:'DNES'};
-  if(d===1) return {big:1, small:'den', word:''};
-  return {big:d, small:(d>=2&&d<=4?'dny':'dní'), word:''};
+function dnyDo(iso){ return Math.round((naDatum(iso)-dneso())/DEN); }
+function stavPolozky(p){ const d=dnyDo(p.datumSpotreby); if(d<0)return 'prosle'; if(d<=nast.prahDni)return 'brzy'; return 'ok'; }
+function mistoOf(p){ return MISTA.includes(p.misto)?p.misto:'lednice'; }
+function expInfo(p){
+  const d=dnyDo(p.datumSpotreby);
+  if(d<0) return {cls:'red', txt: d===-1?'Prošlo včera':'Prošlo o '+Math.abs(d)+' dní'};
+  if(d===0) return {cls:'red', txt:'Končí dnes'};
+  if(d===1) return {cls:'red', txt:'Končí zítra'};
+  if(d<=nast.prahDni) return {cls:'orange', txt:'Zbývá '+d+(d>=2&&d<=4?' dny':' dní')};
+  return {cls:'green', txt:'Do '+kratkeDatum(p.datumSpotreby)};
 }
-function frakceCerstvosti(p){
-  const spot=naDatum(p.datumSpotreby).getTime();
-  const pridano=p.pridano?new Date(p.pridano).getTime():(spot-7*DEN);
-  const celkem=spot-pridano, zbyva=spot-dneso().getTime();
-  if(celkem<=0) return zbyva>0?1:0;
-  return Math.max(0, Math.min(1, zbyva/celkem));
-}
-function mistoLabel(m){ return m==='lednice'?'Lednice':'Trvanlivé'; }
-function mistoOf(p){ return p.misto==='lednice'?'lednice':'trvanlive'; }
+function kratkeDatum(iso){ try{ return naDatum(iso).toLocaleDateString('cs-CZ',{day:'numeric',month:'numeric'}); }catch(e){ return iso; } }
 
-/* ---------- Souhrn + segmenty ---------- */
-function prepocitejSouhrn(){
-  let pr=0,br=0,ok=0;
-  stav.polozky.forEach(p=>{ const s=stavPolozky(p); if(s==='prosle')pr++; else if(s==='brzy')br++; else ok++; });
-  set('cntProsle',pr); set('cntBrzy',br); set('cntOk',ok);
-  set('setCnt',stav.polozky.length); set('setCntNakup',stav.nakup.length);
-  const bi=document.getElementById('badgeInv'); const upoz=pr+br; bi.textContent=upoz; bi.classList.toggle('show',upoz>0);
-  // segmenty
-  ['lednice','trvanlive'].forEach(m=>{
-    const items=stav.polozky.filter(p=>mistoOf(p)===m);
-    const exp=items.filter(p=>stavPolozky(p)!=='ok').length;
-    set(m==='lednice'?'segLed':'segTrv', items.length);
-    document.getElementById(m==='lednice'?'dotLed':'dotTrv').classList.toggle('show', exp>0);
-  });
+/* ---------- Souhrny ---------- */
+function prepocitej(){
+  let pr=0,br=0,ok=0; const poc={lednice:0,mrazak:0,trvanlive:0};
+  stav.polozky.forEach(p=>{ const s=stavPolozky(p); if(s==='prosle')pr++; else if(s==='brzy')br++; else ok++; poc[mistoOf(p)]++; });
+  set('cVse',stav.polozky.length); set('cLed',poc.lednice); set('cMra',poc.mrazak); set('cTrv',poc.trvanlive);
+  set('homeProsle',pr); set('homeBrzy',br); set('homeExpNum',(pr+br)+' '+sklonPolozka(pr+br));
+  const be=document.getElementById('badgeExp'); be.textContent=pr+br; be.classList.toggle('show',(pr+br)>0);
+  set('setCnts', poc.lednice+' / '+poc.mrazak+' / '+poc.trvanlive); set('setCntNakup',stav.nakup.length);
 }
-function set(id,v){ document.getElementById(id).textContent=v; }
+function sklonPolozka(n){ if(n===1)return 'položka'; if(n>=2&&n<=4)return 'položky'; return 'položek'; }
+function set(id,v){ const el=document.getElementById(id); if(el) el.textContent=v; }
 
-/* ---------- Filtry ---------- */
+/* ---------- Řádek položky ---------- */
+function frow(p){
+  const m=mistoOf(p), e=expInfo(p);
+  return `<button class="frow" onclick="otevriDetail('${p.id}')">
+    <div class="thumb ${m}">${MISTO_IKONA[m]}</div>
+    <div class="fmid">
+      <span class="exp ${e.cls}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${e.txt}</span>
+      <div class="fname">${esc(p.nazev)}</div>
+      <div class="fadd">Přidáno ${formatDatum(p.pridano)}</div>
+    </div>
+    <div class="fright"><span class="loc ${m}">${MISTO_NAZEV[m]}</span><span class="fqty">${cislo(p.mnozstvi)} ${esc(p.jednotka||'ks')}</span></div>
+  </button>`;
+}
+
+/* ---------- Spíž (My Food) ---------- */
 function nastavMisto(m){ aktivniMisto=m; nast.misto=m; localStorage.setItem(KLIC_NAST,JSON.stringify(nast));
-  document.querySelectorAll('#view-inventar .seg .seg-btn').forEach(b=>b.classList.toggle('on', b.dataset.m===m));
-  vykresliInventar();
+  document.querySelectorAll('#segMista .segc').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  set('foodTitle', m==='vse'?'Všechny položky':MISTO_NAZEV[m]); vykresliFood(); }
+function prepniTrideni(){
+  const ord=['spotreba','nazev','nove','stare']; const nxt=ord[(ord.indexOf(nast.razeni)+1)%ord.length];
+  nast.razeni=nxt; localStorage.setItem(KLIC_NAST,JSON.stringify(nast));
+  const n={spotreba:'spotřeby',nazev:'názvu',nove:'nejnovějších',stare:'nejstarších'}[nxt];
+  toast('Řazení podle '+n); vykresliFood();
 }
-function nastavFiltr(f){ aktivniFiltr=f;
-  document.querySelectorAll('#filtrChips .chip').forEach(c=>c.classList.toggle('on', c.dataset.f===f));
-  vykresliInventar();
-}
-function filtrujZeSouhrnu(f){ prepni('inventar'); nastavFiltr(f); }
-
-/* ---------- Vykreslení inventáře ---------- */
-function vykresliInventar(){
+function serad(list){ const r=nast.razeni;
+  return list.sort((a,b)=>{ if(r==='nazev')return (a.nazev||'').localeCompare(b.nazev||'','cs');
+    if(r==='nove')return new Date(b.pridano||0)-new Date(a.pridano||0);
+    if(r==='stare')return new Date(a.pridano||0)-new Date(b.pridano||0);
+    return dnyDo(a.datumSpotreby)-dnyDo(b.datumSpotreby); }); }
+function vykresliFood(){
   const hledej=(val('hledej')||'').toLowerCase().trim();
-  const razeni=val('razeni');
-  let list=stav.polozky.filter(p=>mistoOf(p)===aktivniMisto);
-  if(aktivniFiltr!=='vse') list=list.filter(p=>stavPolozky(p)===aktivniFiltr);
+  let list=stav.polozky.slice();
+  if(aktivniMisto!=='vse') list=list.filter(p=>mistoOf(p)===aktivniMisto);
   if(hledej) list=list.filter(p=>(p.nazev||'').toLowerCase().includes(hledej)||(p.kod||'').includes(hledej));
-  list.sort((a,b)=>{
-    if(razeni==='nazev') return (a.nazev||'').localeCompare(b.nazev||'','cs');
-    if(razeni==='nove') return new Date(b.pridano||0)-new Date(a.pridano||0);
-    if(razeni==='stare') return new Date(a.pridano||0)-new Date(b.pridano||0);
-    return dnyDoSpotreby(a.datumSpotreby)-dnyDoSpotreby(b.datumSpotreby);
-  });
-
+  serad(list);
   const box=document.getElementById('seznam');
-  if(list.length===0){
-    const prazdno=stav.polozky.filter(p=>mistoOf(p)===aktivniMisto).length===0;
-    box.innerHTML=`<div class="empty"><div class="big">${aktivniMisto==='lednice'?'❄️':'🥫'}</div>
-      <h3>${prazdno?('V '+(aktivniMisto==='lednice'?'lednici':'trvanlivých')+' zatím nic není'):'Nic neodpovídá filtru'}</h3>
-      <p>${prazdno?'Přidej položku na kartě <b>Přidat</b> – nezapomeň vybrat, kam patří.':'Zkus jiný filtr nebo hledaný výraz.'}</p></div>`;
-    return;
-  }
-  box.innerHTML=list.map(p=>{
-    const s=stavPolozky(p), d=popisDnu(p.datumSpotreby), pct=Math.round(frakceCerstvosti(p)*100);
-    const meta=[]; if(p.kategorie)meta.push(esc(p.kategorie));
-    meta.push(`${cislo(p.mnozstvi)} ${esc(p.jednotka||'ks')}`);
-    meta.push('spotřeba '+formatDatum(p.datumSpotreby));
-    if(p.kod)meta.push('#'+esc(p.kod));
-    return `<div class="item">
-      <div class="badge ${s}"><b>${d.big}</b>${d.word?`<small>${d.word}</small>`:(d.small?`<small>${d.small}</small>`:'')}</div>
-      <div class="item-main">
-        <div class="item-name">${esc(p.nazev)}</div>
-        <div class="item-meta">${meta.map(m=>`<span>${m}</span>`).join('')}</div>
-        ${p.poznamka?`<div class="item-note">${esc(p.poznamka)}</div>`:''}
-        <div class="fresh-bar ${s}"><i style="width:${s==='prosle'?100:pct}%"></i></div>
-        <div class="item-actions">
-          <div class="qtybox">
-            <button aria-label="Ubrat" onclick="zmenMnozstvi('${p.id}',-1)">−</button>
-            <span>${cislo(p.mnozstvi)} ${esc(p.jednotka||'ks')}</span>
-            <button aria-label="Přidat" onclick="zmenMnozstvi('${p.id}',1)">+</button>
-          </div>
-          <button class="icon-btn cart spacer" aria-label="Na nákupní seznam" title="Na nákupní seznam" onclick="otevriNaSeznam('${p.id}','pridat')">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/><path d="M6 6 5 3H3"/></svg>
-          </button>
-          <button class="icon-btn" aria-label="Upravit" onclick="otevriEditaci('${p.id}')">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-          </button>
-          <button class="icon-btn danger" aria-label="Smazat" onclick="smazPolozku('${p.id}')">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
-          </button>
-        </div>
-      </div>
-    </div>`;
-  }).join('');
+  if(!list.length){ const prazdno=(aktivniMisto==='vse'?stav.polozky.length:stav.polozky.filter(p=>mistoOf(p)===aktivniMisto).length)===0;
+    box.innerHTML=`<div class="empty"><div class="big">${aktivniMisto==='vse'?'🧺':MISTO_IKONA[aktivniMisto]}</div><h3>${prazdno?'Zatím prázdné':'Nic nenalezeno'}</h3><p>${prazdno?'Přidej položku tlačítkem +.':'Zkus jiný filtr nebo hledání.'}</p></div>`; return; }
+  box.innerHTML=list.map(frow).join('');
 }
 
-/* ---------- Položky ---------- */
+/* ---------- Domů ---------- */
+function vykresliHome(){
+  const soon=stav.polozky.filter(p=>stavPolozky(p)!=='ok').sort((a,b)=>dnyDo(a.datumSpotreby)-dnyDo(b.datumSpotreby)).slice(0,4);
+  const box=document.getElementById('homeExpList');
+  box.innerHTML=soon.length?soon.map(frow).join(''):`<div class="empty" style="padding:24px"><div class="big">✅</div><h3>Vše v pořádku</h3><p>Nic brzy nekončí.</p></div>`;
+  vykresliNakup('homeNakup');
+}
+
+/* ---------- Spotřeba (Expiring) ---------- */
+function vykresliExpiring(){
+  const pr=stav.polozky.filter(p=>stavPolozky(p)==='prosle').sort((a,b)=>dnyDo(a.datumSpotreby)-dnyDo(b.datumSpotreby));
+  const br=stav.polozky.filter(p=>stavPolozky(p)==='brzy').sort((a,b)=>dnyDo(a.datumSpotreby)-dnyDo(b.datumSpotreby));
+  document.getElementById('expProsle').innerHTML=pr.length?pr.map(frow).join(''):emptySmall('Nic prošlého 👍');
+  document.getElementById('expBrzy').innerHTML=br.length?br.map(frow).join(''):emptySmall('Nic brzy nekončí');
+}
+function emptySmall(t){ return `<div class="empty" style="padding:22px"><p>${t}</p></div>`; }
+
+/* ---------- Přehled (Insights) ---------- */
+function vykresliInsights(){
+  const ud=stav.udalosti||[];
+  const used=ud.filter(e=>e.typ==='pouzito').length, wasted=ud.filter(e=>e.typ==='vyhozeno').length;
+  const tot=used+wasted; const pct=tot?Math.round(used/tot*100):0;
+  set('insTotal',tot); set('insUsed',used); set('insWasted',wasted); set('insPct',pct);
+  document.getElementById('insProg').style.width=pct+'%';
+
+  // 4 týdny
+  const now=dneso().getTime(); const weeks=[0,0,0,0].map(()=>({u:0,w:0}));
+  ud.forEach(e=>{ const t=new Date(e.created_at).getTime(); const wi=Math.floor((now-t)/(7*DEN)); if(wi>=0&&wi<4){ const idx=3-wi; if(e.typ==='pouzito')weeks[idx].u++; else weeks[idx].w++; } });
+  const max=Math.max(1,...weeks.flatMap(w=>[w.u,w.w]));
+  document.getElementById('insBars').innerHTML=weeks.map((w,i)=>`<div class="barcol"><div class="barpair">
+     <div class="bar used" style="height:${Math.round(w.u/max*120)||4}px"></div>
+     <div class="bar wasted" style="height:${Math.round(w.w/max*120)||4}px"></div></div><div class="barlbl">T${i+1}</div></div>`).join('');
+
+  // nejvíc vyhazované (podle místa)
+  const wmap={}; ud.filter(e=>e.typ==='vyhozeno').forEach(e=>{ const k=MISTO_NAZEV[e.misto]||e.kategorie||'Ostatní'; wmap[k]=(wmap[k]||0)+1; });
+  const worst=Object.entries(wmap).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('insWorst').innerHTML=worst.length
+    ? worst.slice(0,3).map(([k,v])=>`<div class="kv"><span class="k">${esc(k)}</span><span class="v">${v}×</span></div>`).join('')
+    : emptySmall('Zatím nic vyhozeného 🎉');
+
+  const tip=document.getElementById('insTip');
+  if(worst.length && wasted>=2){ tip.style.display='flex'; set('insTipT','Zkus omezit plýtvání'); set('insTipP','Nejvíc se vyhazuje: '+worst[0][0]+'. Projdi tyhle položky před dalším nákupem.'); }
+  else tip.style.display='none';
+}
+async function nactiUdalostiCloud(){
+  if(rezim!=='cloud'||!domacnost) return;
+  const od=new Date(Date.now()-35*DEN).toISOString();
+  const {data}=await sb.from('food_events').select('*').eq('household_id',domacnost.id).gte('created_at',od).order('created_at');
+  stav.udalosti=(data||[]).map(e=>({id:e.id,typ:e.typ,nazev:e.nazev,kategorie:e.kategorie||'',misto:e.misto||'',mnozstvi:e.mnozstvi,created_at:e.created_at}));
+  vykresliInsights();
+}
+
+/* ---------- Pomocníci ---------- */
 function novyId(){ return crypto.randomUUID?crypto.randomUUID():'id-'+Date.now()+'-'+Math.random().toString(16).slice(2); }
 function najdi(id){ return stav.polozky.find(x=>x.id===id); }
+function toCloud(o){ return { household_id:domacnost.id, nazev:o.nazev, kod:o.kod||null, misto:o.misto, kategorie:o.kategorie||null, mnozstvi:o.mnozstvi, jednotka:o.jednotka||'ks', datum_spotreby:o.datumSpotreby||null, poznamka:o.poznamka||null }; }
+function fromCloud(r){ return { id:r.id, nazev:r.nazev, kod:r.kod||'', misto:mistoOf(r), kategorie:r.kategorie||'', mnozstvi:r.mnozstvi, jednotka:r.jednotka||'ks', datumSpotreby:r.datum_spotreby||'', poznamka:r.poznamka||'', pridano:r.created_at, upraveno:r.updated_at }; }
+function fromCloudShop(r){ return { id:r.id, nazev:r.nazev, mnozstvi:r.mnozstvi, jednotka:r.jednotka||'ks', kategorie:r.kategorie||'', misto:r.misto||'', hotovo:!!r.hotovo, pridano:r.created_at }; }
 
-function zmenMnozstvi(id, delta){
-  const p=najdi(id); if(!p) return;
-  const cur=parseFloat(p.mnozstvi)||0;
-  if(delta<0 && cur<=1){ otevriNaSeznam(id,'doslo'); return; }   // došlo → nabídni seznam
-  p.mnozstvi=Math.round((cur+delta)*100)/100;
-  p.upraveno=new Date().toISOString();
-  ulozData();
+async function logUdalost(typ, item, qty){
+  if(rezim==='cloud'){ await sb.from('food_events').insert({household_id:domacnost.id,typ,nazev:item.nazev,kategorie:item.kategorie||null,misto:mistoOf(item),mnozstvi:qty}); }
+  else { stav.udalosti.push({id:novyId(),typ,nazev:item.nazev,kategorie:item.kategorie||'',misto:mistoOf(item),mnozstvi:qty,created_at:new Date().toISOString()}); if(stav.udalosti.length>800)stav.udalosti=stav.udalosti.slice(-800); }
 }
-function smazPolozku(id){ const p=najdi(id); if(p&&confirm(`Smazat „${p.nazev}“?`)){ stav.polozky=stav.polozky.filter(x=>x.id!==id); ulozData(); toast('Smazáno'); } }
-function smazVse(){ if(confirm('Opravdu smazat CELÝ inventář i nákupní seznam v tomto zařízení? Nevratné.')){ stav.polozky=[]; stav.nakup=[]; ulozData(); toast('Vše smazáno'); } }
+
+/* ---------- Detail položky ---------- */
+function otevriDetail(id){
+  const p=najdi(id); if(!p) return; detailId=id;
+  const m=mistoOf(p), e=expInfo(p);
+  const th=document.getElementById('dThumb'); th.className='thumb '+m; th.textContent=MISTO_IKONA[m];
+  set('dName',p.nazev); document.getElementById('dSub').textContent=MISTO_NAZEV[m]+' · '+e.txt+' · '+cislo(p.mnozstvi)+' '+(p.jednotka||'ks');
+  set('dUnit',p.jednotka||'ks'); document.getElementById('dQty').value=1;
+  document.getElementById('detailModal').classList.add('show');
+}
+function dQty(d){ const el=document.getElementById('dQty'); el.value=Math.max(1,(parseInt(el.value||'1',10)+d)); }
+async function akceSpotreba(typ){
+  const p=najdi(detailId); if(!p){ zavriModal('detailModal'); return; }
+  const cur=parseFloat(p.mnozstvi)||0;
+  const q=Math.min(cur||1, Math.max(1, parseInt(document.getElementById('dQty').value||'1',10)));
+  await logUdalost(typ, p, q);
+  const nove=Math.round((cur-q)*100)/100;
+  if(nove>0){ if(rezim==='cloud'){ await sb.from('items').update({mnozstvi:nove}).eq('id',p.id); await cloudFetch(); } else { p.mnozstvi=nove; p.upraveno=new Date().toISOString(); ulozData(); } }
+  else { if(rezim==='cloud'){ await sb.from('items').delete().eq('id',p.id); await cloudFetch(); } else { stav.polozky=stav.polozky.filter(x=>x.id!==p.id); ulozData(); } }
+  zavriModal('detailModal'); toast(typ==='pouzito'?'Zapsáno jako snědené':'Zapsáno jako vyhozené');
+}
+async function smazPolozku(){
+  const p=najdi(detailId); if(!p) return;
+  if(!confirm(`Smazat „${p.nazev}“? (nezapíše se do přehledu)`)) return;
+  if(rezim==='cloud'){ await sb.from('items').delete().eq('id',p.id); await cloudFetch(); } else { stav.polozky=stav.polozky.filter(x=>x.id!==p.id); ulozData(); }
+  zavriModal('detailModal'); toast('Smazáno');
+}
+async function akceNaSeznam(){
+  const p=najdi(detailId); if(!p) return;
+  const q=Math.max(1, parseInt(document.getElementById('dQty').value||'1',10));
+  await pridejNaSeznam(p.nazev,q,p.jednotka,{kod:p.kod,kategorie:p.kategorie,misto:mistoOf(p)});
+  zavriModal('detailModal'); toast('Přidáno na seznam');
+}
 
 /* ---------- Formulář přidání ---------- */
-function nastavFormMisto(m){ formMistoVal=m; document.querySelectorAll('#formMisto .seg-btn').forEach(b=>b.classList.toggle('on',b.dataset.m===m)); }
-function ulozZFormulare(){
+function nastavFormMisto(m){ formMistoVal=m; document.querySelectorAll('#formMisto button').forEach(b=>b.classList.toggle('on',b.dataset.m===m)); }
+async function ulozZFormulare(){
   const nazev=val('fNazev').trim(), spotreba=val('fSpotreba');
   if(!nazev){ toast('Vyplň název'); document.getElementById('fNazev').focus(); return; }
   if(!spotreba){ toast('Vyplň datum spotřeby'); document.getElementById('fSpotreba').focus(); return; }
-  const kod=val('fKod').trim();
-  const ex=kod?stav.polozky.find(p=>p.kod===kod && mistoOf(p)===formMistoVal):null;
-  if(ex){
-    if(confirm(`Položka s kódem ${kod} už v ${mistoLabel(formMistoVal)} je („${ex.nazev}“). Přičíst množství?`)){
-      ex.mnozstvi=(parseFloat(ex.mnozstvi)||0)+(parseFloat(val('fMnozstvi'))||1);
-      ex.datumSpotreby=spotreba; ex.upraveno=new Date().toISOString();
-      dokonciPridani('Množství přičteno'); return;
-    }
+  const obj={ nazev, kod:val('fKod').trim(), misto:formMistoVal, kategorie:val('fKategorie').trim(), mnozstvi:parseFloat(val('fMnozstvi'))||1, jednotka:val('fJednotka'), datumSpotreby:spotreba, poznamka:val('fPoznamka').trim() };
+  const ex=obj.kod?stav.polozky.find(p=>p.kod===obj.kod && mistoOf(p)===formMistoVal):null;
+  if(ex && confirm(`Položka s kódem ${obj.kod} už je ${MISTO_GEN[formMistoVal]} („${ex.nazev}"). Přičíst množství?`)){
+    const nove=(parseFloat(ex.mnozstvi)||0)+(parseFloat(obj.mnozstvi)||1);
+    if(rezim==='cloud'){ await sb.from('items').update({mnozstvi:nove,datum_spotreby:spotreba}).eq('id',ex.id); await cloudFetch(); } else { ex.mnozstvi=nove; ex.datumSpotreby=spotreba; ex.upraveno=new Date().toISOString(); ulozData(); }
+    dokonciPridani('Množství přičteno'); return;
   }
-  const now=new Date().toISOString();
-  stav.polozky.push({ id:novyId(), nazev, kod, misto:formMistoVal,
-    kategorie:val('fKategorie').trim(), mnozstvi:parseFloat(val('fMnozstvi'))||1, jednotka:val('fJednotka'),
-    datumSpotreby:spotreba, poznamka:val('fPoznamka').trim(), pridano:now, upraveno:now });
-  dokonciPridani('Přidáno do '+mistoLabel(formMistoVal).toLowerCase());
+  if(rezim==='cloud'){ const {error}=await sb.from('items').insert(toCloud(obj)); if(error) return toast('Uložení selhalo'); await cloudFetch(); }
+  else { const now=new Date().toISOString(); stav.polozky.push(Object.assign({id:novyId(),pridano:now,upraveno:now},obj)); ulozData(); }
+  dokonciPridani('Přidáno '+MISTO_GEN[formMistoVal]);
 }
-function dokonciPridani(hl){
-  if(pendingFromNakup){ stav.nakup=stav.nakup.filter(x=>x.id!==pendingFromNakup); pendingFromNakup=null; }
-  ulozData(); vycistiFormular(); toast(hl); prepni('inventar');
+async function dokonciPridani(hl){
+  if(pendingFromNakup){ if(rezim==='cloud'){ await sb.from('shopping_items').delete().eq('id',pendingFromNakup); await cloudFetch(); } else { stav.nakup=stav.nakup.filter(x=>x.id!==pendingFromNakup); ulozData(); } pendingFromNakup=null; }
+  vycistiFormular(); toast(hl); prepni('food');
 }
-function vycistiFormular(){
-  ['fNazev','fKod','fKategorie','fPoznamka'].forEach(id=>document.getElementById(id).value='');
-  document.getElementById('fMnozstvi').value=1;
-  document.getElementById('fSpotreba').value='';
-  document.getElementById('formTitle').textContent='Ruční zadání položky';
-  nastavFormMisto(aktivniMisto);
-  pendingFromNakup=null;
-  skryjNalezenyKod();
-}
+function vycistiFormular(){ ['fNazev','fKod','fKategorie','fPoznamka'].forEach(id=>document.getElementById(id).value=''); document.getElementById('fMnozstvi').value=1; document.getElementById('fSpotreba').value=''; set('formTitle','Nová položka'); nastavFormMisto('lednice'); pendingFromNakup=null; skryjNalezenyKod(); }
 
 /* ---------- Editace ---------- */
-function nastavEditMisto(m){ editMistoVal=m; document.querySelectorAll('#eMisto .seg-btn').forEach(b=>b.classList.toggle('on',b.dataset.m===m)); }
-function otevriEditaci(id){
-  const p=najdi(id); if(!p) return;
-  document.getElementById('eId').value=p.id;
-  document.getElementById('eNazev').value=p.nazev||'';
-  document.getElementById('eKod').value=p.kod||'';
-  document.getElementById('eKategorie').value=p.kategorie||'';
-  document.getElementById('eMnozstvi').value=p.mnozstvi;
-  document.getElementById('eJednotka').value=p.jednotka||'ks';
-  document.getElementById('eSpotreba').value=p.datumSpotreby||'';
-  document.getElementById('ePoznamka').value=p.poznamka||'';
-  nastavEditMisto(mistoOf(p));
-  document.getElementById('editModal').classList.add('show');
+function nastavEditMisto(m){ editMistoVal=m; document.querySelectorAll('#eMisto button').forEach(b=>b.classList.toggle('on',b.dataset.m===m)); }
+function otevriEditaci(){
+  const p=najdi(detailId); if(!p) return;
+  document.getElementById('eId').value=p.id; document.getElementById('eNazev').value=p.nazev||''; document.getElementById('eKod').value=p.kod||'';
+  document.getElementById('eKategorie').value=p.kategorie||''; document.getElementById('eMnozstvi').value=p.mnozstvi; document.getElementById('eJednotka').value=p.jednotka||'ks';
+  document.getElementById('eSpotreba').value=p.datumSpotreby||''; document.getElementById('ePoznamka').value=p.poznamka||''; nastavEditMisto(mistoOf(p));
+  zavriModal('detailModal'); document.getElementById('editModal').classList.add('show');
 }
-function ulozEditaci(){
-  const p=najdi(document.getElementById('eId').value); if(!p) return;
+async function ulozEditaci(){
+  const id=document.getElementById('eId').value, p=najdi(id); if(!p) return;
   const nazev=document.getElementById('eNazev').value.trim(), spotreba=document.getElementById('eSpotreba').value;
-  if(!nazev){ toast('Vyplň název'); return; }
-  if(!spotreba){ toast('Vyplň datum spotřeby'); return; }
-  p.nazev=nazev; p.misto=editMistoVal;
-  p.kod=document.getElementById('eKod').value.trim();
-  p.kategorie=document.getElementById('eKategorie').value.trim();
-  p.mnozstvi=parseFloat(document.getElementById('eMnozstvi').value)||0;
-  p.jednotka=document.getElementById('eJednotka').value;
-  p.datumSpotreby=spotreba;
-  p.poznamka=document.getElementById('ePoznamka').value.trim();
-  p.upraveno=new Date().toISOString();
-  ulozData(); zavriModal('editModal'); toast('Uloženo');
-}
-
-/* ---------- Modál "na nákupní seznam" / "došlo" ---------- */
-function otevriNaSeznam(id, rezim){
-  const p=najdi(id); if(!p) return;
-  nsCtx={ id, rezim:rezim||'pridat' };
-  document.getElementById('nsName').textContent=p.nazev+'  ('+mistoLabel(mistoOf(p))+')';
-  document.getElementById('nsUnit').textContent=p.jednotka||'ks';
-  document.getElementById('nsQty').value=1;
-  const t=document.getElementById('nsTitle'), btns=document.getElementById('nsButtons');
-  if(nsCtx.rezim==='doslo'){
-    t.textContent='Položka došla';
-    btns.innerHTML=
-      '<button class="btn fresh" onclick="nsPotvrd(\'pridat_odebrat\')">Přidat na seznam a odebrat ze spíže</button>'+
-      '<button class="btn ghost" onclick="nsPotvrd(\'odebrat\')">Jen odebrat ze spíže</button>'+
-      '<button class="btn ghost" onclick="zavriModal(\'naSeznamModal\')">Nechat ve spíži</button>';
-  } else {
-    t.textContent='Na nákupní seznam';
-    btns.innerHTML=
-      '<button class="btn primary" onclick="nsPotvrd(\'pridat\')">Přidat na seznam</button>'+
-      '<button class="btn ghost" onclick="zavriModal(\'naSeznamModal\')">Zrušit</button>';
-  }
-  document.getElementById('naSeznamModal').classList.add('show');
-}
-function nsQty(d){ const el=document.getElementById('nsQty'); el.value=Math.max(1,(parseInt(el.value||'1',10)+d)); }
-function nsPotvrd(akce){
-  if(!nsCtx) return;
-  const p=najdi(nsCtx.id); if(!p){ zavriModal('naSeznamModal'); return; }
-  const q=Math.max(1, parseInt(document.getElementById('nsQty').value||'1',10));
-  if(akce==='pridat'||akce==='pridat_odebrat') pridejNaSeznam(p.nazev,q,p.jednotka,{kod:p.kod,kategorie:p.kategorie,misto:mistoOf(p)});
-  if(akce==='pridat_odebrat'||akce==='odebrat') stav.polozky=stav.polozky.filter(x=>x.id!==p.id);
-  ulozData(); zavriModal('naSeznamModal');
-  toast(akce==='pridat'?'Přidáno na seznam':(akce==='odebrat'?'Odebráno ze spíže':'Na seznam a odebráno'));
+  if(!nazev){ toast('Vyplň název'); return; } if(!spotreba){ toast('Vyplň datum spotřeby'); return; }
+  const f={ nazev, misto:editMistoVal, kod:document.getElementById('eKod').value.trim(), kategorie:document.getElementById('eKategorie').value.trim(), mnozstvi:parseFloat(document.getElementById('eMnozstvi').value)||0, jednotka:document.getElementById('eJednotka').value, datumSpotreby:spotreba, poznamka:document.getElementById('ePoznamka').value.trim() };
+  if(rezim==='cloud'){ const {error}=await sb.from('items').update({nazev:f.nazev,misto:f.misto,kod:f.kod||null,kategorie:f.kategorie||null,mnozstvi:f.mnozstvi,jednotka:f.jednotka,datum_spotreby:f.datumSpotreby,poznamka:f.poznamka||null}).eq('id',id); if(error)return toast('Uložení selhalo'); await cloudFetch(); }
+  else { Object.assign(p,f); p.upraveno=new Date().toISOString(); ulozData(); }
+  zavriModal('editModal'); toast('Uloženo');
 }
 
 /* ---------- Nákupní seznam ---------- */
-function pridejNaSeznam(nazev, qty, jednotka, meta){
-  meta=meta||{};
-  const ex=stav.nakup.find(x=>!x.hotovo && (x.nazev||'').toLowerCase()===nazev.toLowerCase() && (x.jednotka||'ks')===(jednotka||'ks'));
-  if(ex){ ex.mnozstvi=(parseFloat(ex.mnozstvi)||0)+qty; }
-  else stav.nakup.push({ id:novyId(), nazev, mnozstvi:qty, jednotka:jednotka||'ks',
-    kod:meta.kod||'', kategorie:meta.kategorie||'', misto:meta.misto||'', hotovo:false, pridano:new Date().toISOString() });
-  ulozData();
+async function pridejNaSeznam(nazev,qty,jednotka,meta){ meta=meta||{};
+  const ex=stav.nakup.find(x=>!x.hotovo&&(x.nazev||'').toLowerCase()===nazev.toLowerCase()&&(x.jednotka||'ks')===(jednotka||'ks'));
+  if(rezim==='cloud'){ if(ex) await sb.from('shopping_items').update({mnozstvi:(parseFloat(ex.mnozstvi)||0)+qty}).eq('id',ex.id); else await sb.from('shopping_items').insert({household_id:domacnost.id,nazev,mnozstvi:qty,jednotka:jednotka||'ks',kategorie:meta.kategorie||null,misto:meta.misto||null}); await cloudFetch(); }
+  else { if(ex) ex.mnozstvi=(parseFloat(ex.mnozstvi)||0)+qty; else stav.nakup.push({id:novyId(),nazev,mnozstvi:qty,jednotka:jednotka||'ks',kod:meta.kod||'',kategorie:meta.kategorie||'',misto:meta.misto||'',hotovo:false,pridano:new Date().toISOString()}); ulozData(); }
 }
-function pridejRucneNaSeznam(){
-  const nazev=val('nkNazev').trim(); if(!nazev){ toast('Napiš, co koupit'); return; }
-  const q=Math.max(1, parseInt(val('nkQty')||'1',10));
-  pridejNaSeznam(nazev,q,'ks',{});
-  document.getElementById('nkNazev').value=''; document.getElementById('nkQty').value=1;
-  toast('Přidáno na seznam');
-}
-function vykresliSeznam(){
-  const box=document.getElementById('seznamNakup');
-  const zbyva=stav.nakup.filter(x=>!x.hotovo).length;
-  const b=document.getElementById('badgeSez'); b.textContent=zbyva; b.classList.toggle('show',zbyva>0);
-  document.getElementById('seznamAkce').style.display = stav.nakup.length?'block':'none';
-  if(stav.nakup.length===0){ box.innerHTML=`<div class="empty"><div class="big">🛒</div><h3>Nákupní seznam je prázdný</h3><p>Přidej položku výše, nebo ze spíže tlačítkem košíku u položky.</p></div>`; return; }
-  const items=stav.nakup.slice().sort((a,b)=>(a.hotovo?1:0)-(b.hotovo?1:0) || new Date(a.pridano||0)-new Date(b.pridano||0));
-  box.innerHTML=items.map(n=>{
-    const meta=[`${cislo(n.mnozstvi)} ${esc(n.jednotka||'ks')}`];
-    if(n.kategorie)meta.push(esc(n.kategorie));
-    if(n.misto)meta.push(mistoLabel(n.misto==='lednice'?'lednice':'trvanlive'));
+async function pridejRucneNaSeznam(){ const nazev=val('nkNazev').trim(); if(!nazev){ toast('Napiš, co koupit'); return; } const q=Math.max(1,parseInt(val('nkQty')||'1',10)); await pridejNaSeznam(nazev,q,'ks',{}); document.getElementById('nkNazev').value=''; document.getElementById('nkQty').value=1; toast('Přidáno na seznam'); }
+function vykresliNakup(targetId){
+  const box=document.getElementById(targetId||'homeNakup'); if(!box) return;
+  document.getElementById('nakupAkce').style.display=stav.nakup.length?'block':'none';
+  if(!stav.nakup.length){ box.innerHTML=emptySmall('Seznam je prázdný'); return; }
+  const items=stav.nakup.slice().sort((a,b)=>(a.hotovo?1:0)-(b.hotovo?1:0)||new Date(a.pridano||0)-new Date(b.pridano||0));
+  box.innerHTML=items.map(n=>{ const meta=[`${cislo(n.mnozstvi)} ${esc(n.jednotka||'ks')}`]; if(n.kategorie)meta.push(esc(n.kategorie)); if(n.misto&&MISTO_NAZEV[n.misto])meta.push(MISTO_NAZEV[n.misto]);
     return `<div class="buy ${n.hotovo?'done':''}">
-      <button class="check ${n.hotovo?'on':''}" aria-label="Koupeno" onclick="prepniHotovo('${n.id}')">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>
-      </button>
+      <button class="chk ${n.hotovo?'on':''}" onclick="prepniHotovo('${n.id}')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></button>
       <div class="buy-main"><div class="buy-name">${esc(n.nazev)}</div><div class="buy-meta">${meta.join(' · ')}</div></div>
-      <div class="qtybox">
-        <button aria-label="Ubrat" onclick="zmenNakup('${n.id}',-1)">−</button><span>${cislo(n.mnozstvi)}</span><button aria-label="Přidat" onclick="zmenNakup('${n.id}',1)">+</button>
-      </div>
-      <button class="icon-btn" aria-label="Do spíže" title="Přesunout do spíže" onclick="doSpize('${n.id}')">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-      </button>
-      <button class="icon-btn danger" aria-label="Smazat" onclick="smazNakup('${n.id}')">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
-      </button>
-    </div>`;
-  }).join('');
+      <div class="mini-step"><button onclick="zmenNakup('${n.id}',-1)">−</button><span>${cislo(n.mnozstvi)}</span><button onclick="zmenNakup('${n.id}',1)">+</button></div>
+      <button class="iconbtn red" onclick="smazNakup('${n.id}')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>
+    </div>`; }).join('');
 }
-function prepniHotovo(id){ const n=stav.nakup.find(x=>x.id===id); if(n){ n.hotovo=!n.hotovo; ulozData(); } }
-function zmenNakup(id,d){ const n=stav.nakup.find(x=>x.id===id); if(!n)return; const m=(parseFloat(n.mnozstvi)||0)+d; if(m<=0){ stav.nakup=stav.nakup.filter(x=>x.id!==id); } else n.mnozstvi=m; ulozData(); }
-function smazNakup(id){ stav.nakup=stav.nakup.filter(x=>x.id!==id); ulozData(); }
-function smazOdskrtnute(){ const c=stav.nakup.filter(x=>x.hotovo).length; if(!c){ toast('Nic odškrtnutého'); return; } stav.nakup=stav.nakup.filter(x=>!x.hotovo); ulozData(); toast('Odškrtnuté smazány'); }
-function vymazSeznam(){ if(stav.nakup.length && confirm('Vymazat celý nákupní seznam?')){ stav.nakup=[]; ulozData(); toast('Seznam vymazán'); } }
-function doSpize(id){
-  const n=stav.nakup.find(x=>x.id===id); if(!n) return;
-  document.getElementById('fNazev').value=n.nazev;
-  document.getElementById('fMnozstvi').value=n.mnozstvi;
-  document.getElementById('fJednotka').value=n.jednotka||'ks';
-  document.getElementById('fKategorie').value=n.kategorie||'';
-  document.getElementById('fKod').value=n.kod||'';
-  nastavFormMisto(n.misto==='lednice'?'lednice':(n.misto==='trvanlive'?'trvanlive':aktivniMisto));
-  document.getElementById('formTitle').textContent='Z nákupu do spíže';
-  pendingFromNakup=id;
-  prepni('pridat');
-  toast('Doplň datum spotřeby a ulož');
-  document.getElementById('fSpotreba').focus();
-}
+async function prepniHotovo(id){ const n=stav.nakup.find(x=>x.id===id); if(!n)return; if(rezim==='cloud'){ await sb.from('shopping_items').update({hotovo:!n.hotovo}).eq('id',id); await cloudFetch(); } else { n.hotovo=!n.hotovo; ulozData(); } }
+async function zmenNakup(id,d){ const n=stav.nakup.find(x=>x.id===id); if(!n)return; const m=(parseFloat(n.mnozstvi)||0)+d; if(rezim==='cloud'){ if(m<=0)await sb.from('shopping_items').delete().eq('id',id); else await sb.from('shopping_items').update({mnozstvi:m}).eq('id',id); await cloudFetch(); } else { if(m<=0)stav.nakup=stav.nakup.filter(x=>x.id!==id); else n.mnozstvi=m; ulozData(); } }
+async function smazNakup(id){ if(rezim==='cloud'){ await sb.from('shopping_items').delete().eq('id',id); await cloudFetch(); } else { stav.nakup=stav.nakup.filter(x=>x.id!==id); ulozData(); } }
+async function smazOdskrtnute(){ const hot=stav.nakup.filter(x=>x.hotovo); if(!hot.length){ toast('Nic odškrtnutého'); return; } if(rezim==='cloud'){ await sb.from('shopping_items').delete().eq('household_id',domacnost.id).eq('hotovo',true); await cloudFetch(); } else { stav.nakup=stav.nakup.filter(x=>!x.hotovo); ulozData(); } toast('Odškrtnuté smazány'); }
+async function vymazSeznam(){ if(!stav.nakup.length)return; if(!confirm('Vymazat celý seznam?'))return; if(rezim==='cloud'){ await sb.from('shopping_items').delete().eq('household_id',domacnost.id); await cloudFetch(); } else { stav.nakup=[]; ulozData(); } toast('Seznam vymazán'); }
 
 /* ---------- Skener ---------- */
-const FORMATY=()=>([Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,
-  Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.UPC_E,Html5QrcodeSupportedFormats.CODE_128,
-  Html5QrcodeSupportedFormats.CODE_39,Html5QrcodeSupportedFormats.ITF,Html5QrcodeSupportedFormats.QR_CODE]);
+const FORMATY=()=>([Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.UPC_E,Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39,Html5QrcodeSupportedFormats.ITF,Html5QrcodeSupportedFormats.QR_CODE]);
 function prepniSkener(){ skenerBezi?zastavSkener():spustSkener(); }
-function spustSkener(){
-  if(typeof Html5Qrcode==='undefined'){ toast('Knihovna skeneru se nenačetla'); return; }
-  const box=(w)=>{ const min=Math.min(320,w-20); return {width:Math.max(180,min), height:Math.max(120,Math.round(min*0.55))}; };
-  skener=new Html5Qrcode('reader',{ formatsToSupport:FORMATY(), verbose:false });
-  skener.start({facingMode:'environment'}, {fps:10, qrbox:box, aspectRatio:1.4}, (text)=>najitKod(text), ()=>{})
-   .then(()=>{ skenerBezi=true; const b=document.getElementById('scanBtn'); b.textContent='Zastavit kameru'; b.classList.replace('fresh','rust'); })
-   .catch(err=>{ toast('Kameru se nepodařilo spustit'); console.warn(err); });
-}
-function zastavSkener(){
-  if(!skener){ skenerBezi=false; return; }
-  skener.stop().then(()=>skener.clear()).catch(()=>{}).finally(()=>{ skenerBezi=false; skener=null;
-    const b=document.getElementById('scanBtn'); b.textContent='Spustit kameru'; b.classList.replace('rust','fresh'); });
-}
-function najitKod(text){ if(skenerBezi) zastavSkener(); if(navigator.vibrate) navigator.vibrate(60); zpracujKod(text); }
-function skenujZFotky(ev){
-  const f=ev.target.files&&ev.target.files[0]; ev.target.value=''; if(!f) return;
-  const tmp=new Html5Qrcode('reader-file',{ formatsToSupport:FORMATY(), verbose:false });
-  tmp.scanFile(f,false).then(text=>{ zpracujKod(text); tmp.clear(); })
-   .catch(()=>{ toast('Kód se z fotky nepodařilo přečíst'); try{tmp.clear();}catch(e){} });
-}
-async function zpracujKod(text){
-  const kod=(text||'').trim();
-  document.getElementById('fKod').value=kod;
-  document.getElementById('formTitle').textContent='Nová položka z kódu';
-  ukazNalezenyKod('Načteno: '+kod);
-  prepni('pridat');
-  await vyplnPodleKodu(kod, false);
-}
-// Tlačítko „Načíst údaje podle kódu“ – funguje i při ručně zadaném kódu.
-async function nactiPodleKodu(){
-  const kod=val('fKod').trim();
-  if(!kod){ toast('Nejdřív zadej nebo naskenuj kód'); document.getElementById('fKod').focus(); return; }
-  await vyplnPodleKodu(kod, true);
-}
-// Společné vyplnění formuláře podle kódu. force = dohledávat i s vypnutým automatickým dohledáváním.
-async function vyplnPodleKodu(kod, force){
+function spustSkener(){ if(typeof Html5Qrcode==='undefined'){ toast('Skener se nenačetl'); return; }
+  const box=(w)=>{ const min=Math.min(320,w-20); return {width:Math.max(180,min),height:Math.max(120,Math.round(min*0.55))}; };
+  skener=new Html5Qrcode('reader',{formatsToSupport:FORMATY(),verbose:false});
+  skener.start({facingMode:'environment'},{fps:10,qrbox:box,aspectRatio:1.4},(t)=>najitKod(t),()=>{})
+    .then(()=>{ skenerBezi=true; const b=document.getElementById('scanBtn'); b.textContent='Zastavit kameru'; b.classList.replace('green','red'); })
+    .catch(err=>{ toast('Kameru nelze spustit'); console.warn(err); }); }
+function zastavSkener(){ if(!skener){ skenerBezi=false; return; } skener.stop().then(()=>skener.clear()).catch(()=>{}).finally(()=>{ skenerBezi=false; skener=null; const b=document.getElementById('scanBtn'); b.textContent='Spustit kameru'; b.classList.replace('red','green'); }); }
+function najitKod(t){ if(skenerBezi)zastavSkener(); if(navigator.vibrate)navigator.vibrate(60); zpracujKod(t); }
+function skenujZFotky(ev){ const f=ev.target.files&&ev.target.files[0]; ev.target.value=''; if(!f)return; const tmp=new Html5Qrcode('reader-file',{formatsToSupport:FORMATY(),verbose:false}); tmp.scanFile(f,false).then(t=>{ zpracujKod(t); tmp.clear(); }).catch(()=>{ toast('Kód nelze přečíst'); try{tmp.clear();}catch(e){} }); }
+async function zpracujKod(text){ const kod=(text||'').trim(); document.getElementById('fKod').value=kod; set('formTitle','Nová položka z kódu'); ukazNalezenyKod('Načteno: '+kod); prepni('pridat'); await vyplnPodleKodu(kod,false); }
+async function nactiPodleKodu(){ const kod=val('fKod').trim(); if(!kod){ toast('Nejdřív zadej kód'); document.getElementById('fKod').focus(); return; } await vyplnPodleKodu(kod,true); }
+async function vyplnPodleKodu(kod,force){
   const ex=stav.polozky.find(p=>p.kod===kod);
-  if(ex){
-    document.getElementById('fNazev').value=ex.nazev;
-    document.getElementById('fKategorie').value=ex.kategorie||'';
-    document.getElementById('fJednotka').value=ex.jednotka||'ks';
-    nastavFormMisto(mistoOf(ex));
-    ukazNalezenyKod('Znám: '+ex.nazev+' – uprav datum a ulož');
-    document.getElementById('fSpotreba').focus(); return;
-  }
-  if((force || nast.offLookup) && navigator.onLine){
-    ukazNalezenyKod('Hledám název podle kódu '+kod+'…');
-    const nazev=await dohledejNazev(kod);
-    if(nazev){ document.getElementById('fNazev').value=nazev; ukazNalezenyKod('Nalezeno: '+nazev); document.getElementById('fSpotreba').focus(); return; }
-    ukazNalezenyKod('Podle kódu '+kod+' se nic nenašlo – název doplň ručně');
-  } else if(force && !navigator.onLine){
-    ukazNalezenyKod('Bez internetu nejde název dohledat – doplň ho ručně');
-  }
+  if(ex){ document.getElementById('fNazev').value=ex.nazev; document.getElementById('fKategorie').value=ex.kategorie||''; document.getElementById('fJednotka').value=ex.jednotka||'ks'; nastavFormMisto(mistoOf(ex)); ukazNalezenyKod('Znám: '+ex.nazev); document.getElementById('fSpotreba').focus(); return; }
+  if((force||nast.offLookup)&&navigator.onLine){ ukazNalezenyKod('Hledám podle kódu '+kod+'…'); const nazev=await dohledejNazev(kod); if(nazev){ document.getElementById('fNazev').value=nazev; ukazNalezenyKod('Nalezeno: '+nazev); document.getElementById('fSpotreba').focus(); return; } ukazNalezenyKod('Nic se nenašlo – doplň ručně'); }
+  else if(force&&!navigator.onLine) ukazNalezenyKod('Bez internetu – doplň ručně');
   document.getElementById('fNazev').focus();
 }
 function ukazNalezenyKod(t){ document.getElementById('codeFoundTxt').textContent=t; document.getElementById('codeFound').classList.add('show'); }
 function skryjNalezenyKod(){ document.getElementById('codeFound').classList.remove('show'); }
-async function dohledejNazev(kod){
-  try{
-    const url=`https://world.openfoodfacts.org/api/v0/product/${encodeURIComponent(kod)}.json`;
-    const r=await Promise.race([fetch(url), new Promise((_,rej)=>setTimeout(()=>rej('t'),6000))]);
-    if(!r.ok) return null;
-    const j=await r.json(); if(j.status!==1) return null;
-    const p=j.product||{};
-    let n=p.product_name_cs||p.product_name||p.generic_name_cs||p.generic_name||'';
-    if(p.brands && n) n=n+' – '+String(p.brands).split(',')[0].trim();
-    return n||null;
-  }catch(e){ return null; }
-}
+async function dohledejNazev(kod){ try{ const url=`https://world.openfoodfacts.org/api/v0/product/${encodeURIComponent(kod)}.json`; const r=await Promise.race([fetch(url),new Promise((_,rej)=>setTimeout(()=>rej('t'),6000))]); if(!r.ok)return null; const j=await r.json(); if(j.status!==1)return null; const p=j.product||{}; let n=p.product_name_cs||p.product_name||p.generic_name_cs||p.generic_name||''; if(p.brands&&n)n=n+' – '+String(p.brands).split(',')[0].trim(); return n||null; }catch(e){ return null; } }
 
 /* ---------- Upozornění ---------- */
-function prepniNotifikace(){
-  const on=document.getElementById('notifSwitch').checked;
-  if(on){
-    if(!('Notification' in window)){ toast('Prohlížeč oznámení nepodporuje'); document.getElementById('notifSwitch').checked=false; return; }
-    Notification.requestPermission().then(perm=>{
-      if(perm==='granted'){ nast.notifikace=true; localStorage.setItem(KLIC_NAST,JSON.stringify(nast)); toast('Oznámení zapnuta'); registrujPripominani(); zkontrolujUpozorneni(true); }
-      else { document.getElementById('notifSwitch').checked=false; nast.notifikace=false; toast('Oznámení nepovolena'); }
-    });
-  } else { nast.notifikace=false; localStorage.setItem(KLIC_NAST,JSON.stringify(nast)); }
-}
+function prepniNotifikace(){ const on=document.getElementById('notifSwitch').checked;
+  if(on){ if(!('Notification' in window)){ toast('Oznámení nejsou podporována'); document.getElementById('notifSwitch').checked=false; return; }
+    Notification.requestPermission().then(perm=>{ if(perm==='granted'){ nast.notifikace=true; localStorage.setItem(KLIC_NAST,JSON.stringify(nast)); toast('Oznámení zapnuta'); registrujPripominani(); zkontrolujUpozorneni(true); } else { document.getElementById('notifSwitch').checked=false; nast.notifikace=false; toast('Oznámení nepovolena'); } }); }
+  else { nast.notifikace=false; localStorage.setItem(KLIC_NAST,JSON.stringify(nast)); } }
 function zkontrolujUpozorneni(rucne){
-  const prosle=stav.polozky.filter(p=>stavPolozky(p)==='prosle');
-  const brzy=stav.polozky.filter(p=>stavPolozky(p)==='brzy');
-  const celkem=prosle.length+brzy.length;
-  if(rucne){ if(celkem===0){ toast('Nic nekončí, vše v pořádku 👍'); return; } toast(`${prosle.length} prošlých, ${brzy.length} brzy skončí`); }
-  if(celkem===0) return;
-  if(nast.notifikace && 'Notification' in window && Notification.permission==='granted'){
-    const dnesKlic=dneso().toISOString().slice(0,10);
-    if(!rucne && localStorage.getItem('spiz_notif_den')===dnesKlic) return;
-    localStorage.setItem('spiz_notif_den',dnesKlic);
-    const nazvy=[...prosle,...brzy].slice(0,4).map(p=>p.nazev).join(', ');
-    const telo=(prosle.length?`Prošlé: ${prosle.length}. `:'')+(brzy.length?`Brzy skončí: ${brzy.length}. `:'')+(nazvy?`(${nazvy}${celkem>4?'…':''})`:'');
-    zobrazNotifikaci('Spíž – zkontroluj spotřebu', telo);
-  }
-}
-async function zobrazNotifikaci(title, telo){
-  // Na Androidu je povolené jen showNotification přes service worker (ne konstruktor Notification).
-  try{
-    if('serviceWorker' in navigator){
-      const reg=await navigator.serviceWorker.ready;
-      await reg.showNotification(title,{body:telo,icon:'icon-192.png',badge:'icon-192.png',tag:'spiz-spotreba',renotify:true});
-      return;
-    }
-  }catch(e){ console.warn(e); }
-  try{ new Notification(title,{body:telo,icon:'icon-192.png'}); }catch(e){}
-}
+  const pr=stav.polozky.filter(p=>stavPolozky(p)==='prosle'), br=stav.polozky.filter(p=>stavPolozky(p)==='brzy'); const c=pr.length+br.length;
+  if(rucne){ if(!c){ toast('Vše v pořádku 👍'); return; } toast(`${pr.length} prošlých, ${br.length} brzy skončí`); }
+  if(!c)return;
+  if(nast.notifikace&&'Notification' in window&&Notification.permission==='granted'){ const dk=dneso().toISOString().slice(0,10); if(!rucne&&localStorage.getItem('spiz_notif_den')===dk)return; localStorage.setItem('spiz_notif_den',dk);
+    const nazvy=[...pr,...br].slice(0,4).map(p=>p.nazev).join(', '); const telo=(pr.length?`Prošlé: ${pr.length}. `:'')+(br.length?`Brzy skončí: ${br.length}. `:'')+(nazvy?`(${nazvy}${c>4?'…':''})`:''); zobrazNotifikaci('Spíž – zkontroluj spotřebu',telo); } }
+async function zobrazNotifikaci(title,telo){ try{ if('serviceWorker' in navigator){ const reg=await navigator.serviceWorker.ready; await reg.showNotification(title,{body:telo,icon:'icon-192.png',badge:'icon-192.png',tag:'spiz-spotreba',renotify:true}); return; } }catch(e){} try{ new Notification(title,{body:telo,icon:'icon-192.png'}); }catch(e){} }
+function appIdb(){ return new Promise((res,rej)=>{ const o=indexedDB.open('spiz-db',1); o.onupgradeneeded=()=>{ if(!o.result.objectStoreNames.contains('meta'))o.result.createObjectStore('meta'); }; o.onsuccess=()=>res(o.result); o.onerror=()=>rej(o.error); }); }
+async function zapisSnapshot(){ try{ const db=await appIdb(); await new Promise((res,rej)=>{ const t=db.transaction('meta','readwrite'); t.objectStore('meta').put({prahDni:nast.prahDni,polozky:stav.polozky.map(p=>({nazev:p.nazev,datumSpotreby:p.datumSpotreby})),ts:Date.now()},'snapshot'); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); }catch(e){} }
+async function registrujPripominani(){ if(!('serviceWorker' in navigator))return; try{ const reg=await navigator.serviceWorker.ready; if('periodicSync' in reg){ let ok=true; try{ const st=await navigator.permissions.query({name:'periodic-background-sync'}); ok=(st.state==='granted'); }catch(e){} if(ok){ try{ await reg.periodicSync.register('spiz-check',{minInterval:24*60*60*1000}); }catch(e){} } } }catch(e){} }
 
-/* ---------- Data payload ---------- */
-function payloadObj(){ return { verze:2, aktualizovano:new Date().toISOString(), polozky:stav.polozky, nakup:stav.nakup }; }
-function payloadJSON(){ return JSON.stringify(payloadObj(), null, 2); }
-function b64utf8(s){ return btoa(unescape(encodeURIComponent(s))); }
-function utf8b64(s){ return decodeURIComponent(escape(atob(s))); }
-function normalizuj(raw){
-  return { id:raw.id||novyId(), nazev:raw.nazev||'(bez názvu)', kod:raw.kod||'',
-    misto:(raw.misto==='lednice'?'lednice':'trvanlive'), kategorie:raw.kategorie||'',
-    mnozstvi:(raw.mnozstvi!=null?raw.mnozstvi:1), jednotka:raw.jednotka||'ks',
-    datumSpotreby:raw.datumSpotreby||dneso().toISOString().slice(0,10), poznamka:raw.poznamka||'',
-    pridano:raw.pridano||new Date().toISOString(), upraveno:raw.upraveno||raw.pridano||new Date().toISOString() };
+/* ========================= CLOUD ========================= */
+async function initCloud(){ try{ if(!(window.supabase&&window.supabase.createClient))return; sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}}); const {data}=await sb.auth.getSession(); session=data?data.session:null; sb.auth.onAuthStateChange((_e,s)=>{ session=s; }); if(session) await nactiDomacnosti(); }catch(e){ console.warn('cloud',e); } osvezDomacnostUI(); }
+async function prihlas(){ const email=val('authEmail').trim(),pass=val('authPass'); if(!email||!pass){ toast('Vyplň e-mail a heslo'); return; } const {data,error}=await sb.auth.signInWithPassword({email,password:pass}); if(error){ toast(prelozChybu(error.message)); return; } session=data.session; toast('Přihlášeno'); await nactiDomacnosti(); osvezDomacnostUI(); }
+async function registruj(){ const email=val('authEmail').trim(),pass=val('authPass'); if(!email||!pass){ toast('Vyplň e-mail a heslo'); return; } if(pass.length<6){ toast('Heslo aspoň 6 znaků'); return; } const {data,error}=await sb.auth.signUp({email,password:pass}); if(error){ toast(prelozChybu(error.message)); return; } if(data.session){ session=data.session; toast('Účet vytvořen'); await nactiDomacnosti(); osvezDomacnostUI(); } else toast('Účet vytvořen – potvrď e-mail z odkazu a přihlas se'); }
+async function odhlas(){ if(kanal){ try{ sb.removeChannel(kanal); }catch(e){} kanal=null; } await sb.auth.signOut(); session=null; domacnost=null; mojeDomacnosti=[]; rezim='lokal'; localStorage.removeItem(KLIC_DOM); nactiVse(); osvezVse(); osvezDomacnostUI(); toast('Odhlášeno'); }
+async function nactiDomacnosti(){ const {data,error}=await sb.from('households').select('*').order('created_at'); if(error){ console.warn(error); return; } mojeDomacnosti=data||[]; const saved=localStorage.getItem(KLIC_DOM); const pick=mojeDomacnosti.find(h=>h.id===saved)||mojeDomacnosti[0]; if(pick) await vyberDomacnost(pick); else rezim='lokal'; }
+async function vyberDomacnost(h){ domacnost=h; localStorage.setItem(KLIC_DOM,h.id); rezim='cloud'; cloudSubscribe(); await cloudFetch(); await nactiUdalostiCloud(); osvezDomacnostUI(); }
+async function zalozDomacnost(){ const name=val('hName').trim()||'Naše domácnost',disp=val('hDisp').trim()||null; const {data,error}=await sb.rpc('create_household',{p_name:name,p_display_name:disp}); if(error){ toast(prelozChybu(error.message)); return; } mojeDomacnosti.push(data); await vyberDomacnost(data); toast('Domácnost založena'); prepni('home'); }
+async function pripojDomacnost(){ const code=val('jCode').trim(),disp=val('jDisp').trim()||null; if(!code){ toast('Zadej kód'); return; } const {data,error}=await sb.rpc('join_household',{p_code:code,p_display_name:disp}); if(error){ toast(prelozChybu(error.message)); return; } if(!mojeDomacnosti.find(h=>h.id===data.id))mojeDomacnosti.push(data); await vyberDomacnost(data); toast('Připojeno k '+data.name); prepni('home'); }
+async function opustDomacnost(){ if(!domacnost)return; if(!confirm(`Opustit „${domacnost.name}"?`))return; await sb.from('household_members').delete().eq('household_id',domacnost.id).eq('user_id',session.user.id); if(kanal){ try{ sb.removeChannel(kanal); }catch(e){} kanal=null; } mojeDomacnosti=mojeDomacnosti.filter(h=>h.id!==domacnost.id); domacnost=null; rezim='lokal'; localStorage.removeItem(KLIC_DOM); nactiVse(); if(mojeDomacnosti[0]) await vyberDomacnost(mojeDomacnosti[0]); else { osvezVse(); osvezDomacnostUI(); } toast('Domácnost opuštěna'); }
+function prepniNaLokal(){ if(kanal){ try{ sb.removeChannel(kanal); }catch(e){} kanal=null; } rezim='lokal'; nactiVse(); osvezVse(); osvezDomacnostUI(); toast('Jen toto zařízení'); }
+async function cloudFetch(){ if(rezim!=='cloud'||!domacnost)return; const [it,sh]=await Promise.all([ sb.from('items').select('*').eq('household_id',domacnost.id), sb.from('shopping_items').select('*').eq('household_id',domacnost.id) ]); stav.polozky=(it.data||[]).map(fromCloud); stav.nakup=(sh.data||[]).map(fromCloudShop); stav.aktualizovano=new Date().toISOString(); zapisSnapshot(); osvezVse(); }
+function cloudSubscribe(){ if(kanal){ try{ sb.removeChannel(kanal); }catch(e){} } kanal=sb.channel('spiz-'+domacnost.id)
+  .on('postgres_changes',{event:'*',schema:'public',table:'items',filter:'household_id=eq.'+domacnost.id},cloudRefreshDebounced)
+  .on('postgres_changes',{event:'*',schema:'public',table:'shopping_items',filter:'household_id=eq.'+domacnost.id},cloudRefreshDebounced)
+  .on('postgres_changes',{event:'*',schema:'public',table:'food_events',filter:'household_id=eq.'+domacnost.id},()=>{ clearTimeout(refreshTimer); refreshTimer=setTimeout(nactiUdalostiCloud,400); })
+  .subscribe(); }
+function cloudRefreshDebounced(){ clearTimeout(refreshTimer); refreshTimer=setTimeout(cloudFetch,350); }
+async function nactiCleny(){ if(!domacnost)return []; const {data}=await sb.from('household_members').select('display_name,role,user_id').eq('household_id',domacnost.id); return data||[]; }
+function prelozChybu(m){ m=(m||'').toLowerCase(); if(m.includes('invalid login'))return 'Špatný e-mail nebo heslo'; if(m.includes('already')&&m.includes('regist'))return 'Účet už existuje'; if(m.includes('nenalezen'))return 'Kód nenalezen'; if(m.includes('confirm'))return 'Potvrď nejdřív e-mail z odkazu'; if(m.includes('password'))return 'Heslo aspoň 6 znaků'; return 'Chyba: '+m; }
+async function osvezDomacnostUI(){
+  const p=!!session;
+  show('authCard',!p); show('acctCard',p); show('createCard',p&&rezim!=='cloud'); show('joinCard',p&&rezim!=='cloud'); show('hhCard',p&&rezim==='cloud'&&!!domacnost);
+  if(p){ set('acctEmail',session.user.email||'—'); const dl=document.getElementById('domList');
+    dl.innerHTML=mojeDomacnosti.length>1?('<label class="f">Moje domácnosti</label>'+mojeDomacnosti.map(h=>`<button class="btn ${domacnost&&h.id===domacnost.id?'green':'soft'}" style="margin-top:8px" onclick="prepniDomacnost('${h.id}')">${esc(h.name)}${domacnost&&h.id===domacnost.id?' ✓':''}</button>`).join('')):''; }
+  if(rezim==='cloud'&&domacnost){ set('hhName',domacnost.name); set('hhCode',domacnost.invite_code); const c=await nactiCleny(); document.getElementById('hhMembers').innerHTML=c.map(x=>{ const jm=x.display_name||'Člen'; return `<span class="member"><span class="av">${esc((jm[0]||'?').toUpperCase())}</span>${esc(jm)}${x.role==='owner'?' · správce':''}</span>`; }).join('')||'<span class="buy-meta">Zatím jen ty</span>'; }
+  osvezGreet();
 }
-function normalizujNakup(raw){
-  return { id:raw.id||novyId(), nazev:raw.nazev||'(bez názvu)', mnozstvi:(raw.mnozstvi!=null?raw.mnozstvi:1),
-    jednotka:raw.jednotka||'ks', kod:raw.kod||'', kategorie:raw.kategorie||'', misto:raw.misto||'',
-    hotovo:!!raw.hotovo, pridano:raw.pridano||new Date().toISOString() };
-}
-function slouc(cizi, ciziNakup){
-  const mapa=new Map(stav.polozky.map(p=>[p.id,p]));
-  let add=0,upd=0;
-  (cizi||[]).forEach(raw=>{ const p=normalizuj(raw); const st=mapa.get(p.id);
-    if(!st){ mapa.set(p.id,p); add++; } else if(new Date(p.upraveno||0)>new Date(st.upraveno||0)){ mapa.set(p.id,p); upd++; } });
-  stav.polozky=[...mapa.values()];
-  const mn=new Map(stav.nakup.map(n=>[n.id,n]));
-  (ciziNakup||[]).forEach(raw=>{ const n=normalizujNakup(raw); if(!mn.has(n.id)) mn.set(n.id,n); });
-  stav.nakup=[...mn.values()];
-  return {add,upd};
-}
+async function prepniDomacnost(id){ const h=mojeDomacnosti.find(x=>x.id===id); if(h){ await vyberDomacnost(h); toast('Přepnuto na '+h.name); prepni('home'); } }
+function show(id,on){ const el=document.getElementById(id); if(el) el.style.display=on?'block':'none'; }
+function sdilejKod(){ if(!domacnost)return; const txt='Připoj se do naší spíže kódem: '+domacnost.invite_code; if(navigator.share)navigator.share({title:'Spíž',text:txt}).catch(()=>kopiruj(domacnost.invite_code)); else kopiruj(domacnost.invite_code); }
+function osvezGreet(){ const g=document.getElementById('greet'); if(rezim==='cloud'&&domacnost) g.textContent='Sdíleno · '+domacnost.name; else g.textContent='Jen na tomto zařízení'; }
 
-/* ---------- Web: stažení z data.json ---------- */
-async function stahniZWebu(rezim){
-  try{
-    const r=await fetch('data.json?ts='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status);
-    const j=await r.json();
-    if(rezim==='nahrad'){
-      if(!confirm(`Nahradit tvá data verzí z webu (${(j.polozky||[]).length} položek)?`)) return;
-      stav.polozky=(j.polozky||[]).map(normalizuj); stav.nakup=(j.nakup||[]).map(normalizujNakup);
-      ulozData(); toast('Nahrazeno daty z webu');
-    } else { const {add,upd}=slouc(j.polozky,j.nakup); ulozData(); toast(`Sloučeno: +${add}, aktualizováno ${upd}`); }
-  }catch(e){ toast('Stažení selhalo – zkontroluj připojení'); console.warn(e); }
-}
-
-/* ---------- Připomínání i na pozadí (Android): snapshot + periodic sync ---------- */
-function appIdb(){ return new Promise((res,rej)=>{ const o=indexedDB.open('spiz-db',1);
-  o.onupgradeneeded=()=>{ if(!o.result.objectStoreNames.contains('meta')) o.result.createObjectStore('meta'); };
-  o.onsuccess=()=>res(o.result); o.onerror=()=>rej(o.error); }); }
-async function zapisSnapshot(){
-  // Malý výřez dat, ze kterého umí připomínku poslat i service worker, když je aplikace zavřená.
-  try{ const db=await appIdb(); await new Promise((res,rej)=>{ const t=db.transaction('meta','readwrite');
-    t.objectStore('meta').put({ prahDni:nast.prahDni, polozky:stav.polozky.map(p=>({nazev:p.nazev,datumSpotreby:p.datumSpotreby})), ts:Date.now() },'snapshot');
-    t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); }catch(e){}
-}
-async function registrujPripominani(){
-  if(!('serviceWorker' in navigator)) return;
-  try{
-    const reg=await navigator.serviceWorker.ready;
-    if('periodicSync' in reg){
-      let ok=true;
-      try{ const st=await navigator.permissions.query({name:'periodic-background-sync'}); ok=(st.state==='granted'); }catch(e){}
-      if(ok){ try{ await reg.periodicSync.register('spiz-check',{minInterval:24*60*60*1000}); }catch(e){} }
-    }
-  }catch(e){}
-}
-
-/* ---------- Bez tokenu: sdílení odkazem ---------- */
-function sdilejOdkazem(){
-  const url=location.origin+location.pathname+'#data='+encodeURIComponent(b64utf8(JSON.stringify(payloadObj())));
-  if(navigator.share){ navigator.share({title:'Spíž – data', url}).catch(()=>kopiruj(url)); }
-  else kopiruj(url);
-}
-function kopiruj(text){
-  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(()=>toast('Odkaz zkopírován')).catch(()=>promptKopie(text)); }
-  else promptKopie(text);
-}
-function promptKopie(text){ window.prompt('Zkopíruj odkaz (Ctrl/Cmd+C):', text); }
+/* ---------- Přenos / záloha ---------- */
+function payloadObj(){ return { verze:3, aktualizovano:new Date().toISOString(), polozky:stav.polozky, nakup:stav.nakup, udalosti:stav.udalosti }; }
+function payloadJSON(){ return JSON.stringify(payloadObj(),null,2); }
+function b64utf8(s){ return btoa(unescape(encodeURIComponent(s))); } function utf8b64(s){ return decodeURIComponent(escape(atob(s))); }
+function normalizuj(raw){ return { id:raw.id||novyId(), nazev:raw.nazev||'(bez názvu)', kod:raw.kod||'', misto:mistoOf(raw), kategorie:raw.kategorie||'', mnozstvi:(raw.mnozstvi!=null?raw.mnozstvi:1), jednotka:raw.jednotka||'ks', datumSpotreby:raw.datumSpotreby||dneso().toISOString().slice(0,10), poznamka:raw.poznamka||'', pridano:raw.pridano||new Date().toISOString(), upraveno:raw.upraveno||raw.pridano||new Date().toISOString() }; }
+function normalizujNakup(raw){ return { id:raw.id||novyId(), nazev:raw.nazev||'(bez názvu)', mnozstvi:(raw.mnozstvi!=null?raw.mnozstvi:1), jednotka:raw.jednotka||'ks', kod:raw.kod||'', kategorie:raw.kategorie||'', misto:raw.misto||'', hotovo:!!raw.hotovo, pridano:raw.pridano||new Date().toISOString() }; }
+function sloucLokal(cizi,ciziNakup){ const mapa=new Map(stav.polozky.map(p=>[p.id,p])); let add=0,upd=0; (cizi||[]).forEach(raw=>{ const p=normalizuj(raw); const st=mapa.get(p.id); if(!st){ mapa.set(p.id,p); add++; } else if(new Date(p.upraveno||0)>new Date(st.upraveno||0)){ mapa.set(p.id,p); upd++; } }); stav.polozky=[...mapa.values()]; const mn=new Map(stav.nakup.map(n=>[n.id,n])); (ciziNakup||[]).forEach(raw=>{ const n=normalizujNakup(raw); if(!mn.has(n.id))mn.set(n.id,n); }); stav.nakup=[...mn.values()]; return {add,upd}; }
+function sdilejOdkazem(){ const url=location.origin+location.pathname+'#data='+encodeURIComponent(b64utf8(JSON.stringify(payloadObj()))); if(navigator.share)navigator.share({title:'Spíž – data',url}).catch(()=>kopiruj(url)); else kopiruj(url); }
+function kopiruj(t){ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(()=>toast('Zkopírováno')).catch(()=>promptKopie(t)); else promptKopie(t); }
+function promptKopie(t){ window.prompt('Zkopíruj (Ctrl/Cmd+C):',t); }
 function otevriVlozit(){ document.getElementById('vlozText').value=''; document.getElementById('vlozModal').classList.add('show'); }
-function vlozData(rezim){
-  const raw=document.getElementById('vlozText').value.trim(); if(!raw){ toast('Vlož odkaz nebo kód'); return; }
-  const idx=raw.indexOf('#data='); const kod=idx>=0?raw.slice(idx+6):raw;
-  try{
-    const j=JSON.parse(utf8b64(decodeURIComponent(kod)));
-    aplikujImport(j,rezim); zavriModal('vlozModal');
-  }catch(e){ toast('Neplatný odkaz / kód'); }
-}
-function aplikujImport(j,rezim){
-  const pol=Array.isArray(j.polozky)?j.polozky:(Array.isArray(j)?j:[]);
-  const nak=Array.isArray(j.nakup)?j.nakup:[];
-  if(rezim==='nahrad'){
-    if(!confirm(`Nahradit tvá data (${pol.length} položek, ${nak.length} na seznamu)?`)) return;
-    stav.polozky=pol.map(normalizuj); stav.nakup=nak.map(normalizujNakup); ulozData(); toast('Data nahrazena');
-  } else { const {add,upd}=slouc(pol,nak); ulozData(); toast(`Sloučeno: +${add}, aktualizováno ${upd}`); }
-}
+function vlozData(r){ const raw=document.getElementById('vlozText').value.trim(); if(!raw){ toast('Vlož odkaz'); return; } const idx=raw.indexOf('#data='); const kod=idx>=0?raw.slice(idx+6):raw; try{ const j=JSON.parse(utf8b64(decodeURIComponent(kod))); aplikujImport(j,r); zavriModal('vlozModal'); }catch(e){ toast('Neplatný odkaz'); } }
+function aplikujImport(j,r){ const pol=Array.isArray(j.polozky)?j.polozky:(Array.isArray(j)?j:[]); const nak=Array.isArray(j.nakup)?j.nakup:[]; if(r==='nahrad'){ if(!confirm(`Nahradit tvá data (${pol.length} položek)?`))return; stav.polozky=pol.map(normalizuj); stav.nakup=nak.map(normalizujNakup); if(Array.isArray(j.udalosti))stav.udalosti=j.udalosti; ulozData(); toast('Nahrazeno'); } else { const {add,upd}=sloucLokal(pol,nak); ulozData(); toast(`Sloučeno: +${add}, akt. ${upd}`); } }
+function exportSouboru(){ const blob=new Blob([payloadJSON()],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='data.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); toast('Záloha uložena'); }
+function importSouboru(ev){ const f=ev.target.files&&ev.target.files[0]; ev.target.value=''; if(!f)return; const rd=new FileReader(); rd.onload=()=>{ try{ aplikujImport(JSON.parse(rd.result),'nahrad'); prepni('food'); }catch(e){ toast('Neplatný soubor'); } }; rd.readAsText(f); }
+async function smazVse(){ if(rezim==='cloud'){ if(!confirm('Smazat VŠECHNA data domácnosti? Smaže se všem. Nevratné.'))return; await sb.from('items').delete().eq('household_id',domacnost.id); await sb.from('shopping_items').delete().eq('household_id',domacnost.id); await cloudFetch(); toast('Smazáno'); } else { if(!confirm('Smazat všechna data v zařízení? Nevratné.'))return; stav.polozky=[]; stav.nakup=[]; stav.udalosti=[]; ulozData(); toast('Smazáno'); } }
 
-/* ---------- Soubor: export / import ---------- */
-function exportSouboru(){
-  const blob=new Blob([payloadJSON()],{type:'application/json'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='data.json';
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-  toast('Soubor data.json stažen');
-}
-function importSouboru(ev){
-  const f=ev.target.files&&ev.target.files[0]; ev.target.value=''; if(!f) return;
-  const rd=new FileReader();
-  rd.onload=()=>{ try{ aplikujImport(JSON.parse(rd.result),'nahrad'); prepni('inventar'); }catch(e){ toast('Neplatný soubor JSON'); } };
-  rd.readAsText(f);
-}
-
-/* ---------- Záložky ---------- */
+/* ---------- Navigace ---------- */
 function prepni(nazev){
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
-  document.getElementById('view-'+nazev).classList.add('active');
+  const v=document.getElementById('view-'+nazev); if(v)v.classList.add('active');
+  const tabmap={home:'home',food:'food',expiring:'expiring',insights:'insights'};
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
-  document.getElementById('tab-'+nazev).classList.add('on');
-  if(nazev!=='pridat' && skenerBezi) zastavSkener();
-  if(nazev==='sync') osvezSyncPanel();
+  const tb=document.getElementById('tab-'+(tabmap[nazev]||'')); if(tb)tb.classList.add('on');
+  if(nazev!=='pridat'&&skenerBezi)zastavSkener();
+  if(nazev==='home')vykresliHome();
+  if(nazev==='expiring')vykresliExpiring();
+  if(nazev==='insights'){ if(rezim==='cloud')nactiUdalostiCloud(); vykresliInsights(); }
+  if(nazev==='nastaveni')osvezDomacnostUI();
+  const fab=document.querySelector('.fab'); if(fab)fab.style.display=(nazev==='home'||nazev==='food')?'grid':'none';
   window.scrollTo({top:0});
 }
-function zavriModal(id){ document.getElementById(id).classList.remove('show'); if(id==='naSeznamModal') nsCtx=null; }
+function zavriModal(id){ document.getElementById(id).classList.remove('show'); if(id==='detailModal')detailId=null; }
 
 /* ---------- Osvěžení ---------- */
-function osvezSyncPanel(){
-  set('syncCntLocal',stav.polozky.length); set('syncCntNakup',stav.nakup.length);
-  document.getElementById('syncLast').textContent=stav.aktualizovano?new Date(stav.aktualizovano).toLocaleString('cs-CZ'):'—';
-}
-function naplnNazvy(){ const u=[...new Set(stav.polozky.map(p=>p.nazev).filter(Boolean))].slice(0,60);
-  document.getElementById('katNazvy').innerHTML=u.map(n=>`<option>${esc(n)}</option>`).join(''); }
-function osvezVse(){ prepocitejSouhrn(); vykresliInventar(); vykresliSeznam(); naplnNazvy(); }
+function naplnNazvy(){ const u=[...new Set(stav.polozky.map(p=>p.nazev).filter(Boolean))].slice(0,60); document.getElementById('katNazvy').innerHTML=u.map(n=>`<option>${esc(n)}</option>`).join(''); }
+function osvezVse(){ prepocitej(); vykresliFood(); vykresliHome(); vykresliExpiring(); vykresliInsights(); naplnNazvy(); osvezGreet(); }
 
 /* ---------- Drobnosti ---------- */
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function cislo(n){ n=parseFloat(n); return Number.isInteger(n)?n:(Math.round(n*100)/100); }
-function formatDatum(iso){ try{ return naDatum(iso).toLocaleDateString('cs-CZ',{day:'numeric',month:'numeric',year:'numeric'}); }catch(e){ return iso; } }
-let toastTimer;
-function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2600); }
-
-['editModal','naSeznamModal','vlozModal'].forEach(id=>{
-  document.getElementById(id).addEventListener('click',e=>{ if(e.target.id===id) zavriModal(id); });
-});
+function formatDatum(iso){ try{ return new Date(iso).toLocaleDateString('cs-CZ',{day:'2-digit',month:'short',year:'numeric'}); }catch(e){ return iso||''; } }
+let toastTimer; function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2500); }
+['detailModal','editModal','vlozModal'].forEach(id=>{ document.getElementById(id).addEventListener('click',e=>{ if(e.target.id===id)zavriModal(id); }); });
 
 /* ---------- Start ---------- */
-function initUI(){
-  document.getElementById('prahDni').value=nast.prahDni;
-  document.getElementById('offSwitch').checked=!!nast.offLookup;
-  document.getElementById('notifSwitch').checked=!!nast.notifikace && ('Notification' in window) && Notification.permission==='granted';
-  nastavMisto(aktivniMisto);
-  nastavFormMisto(aktivniMisto);
-}
-function zkontrolujHash(){
-  if(location.hash.startsWith('#data=')){
-    try{ const j=JSON.parse(utf8b64(decodeURIComponent(location.hash.slice(6))));
-      const n=(j.polozky||[]).length;
-      if(confirm(`Otevřen sdílený odkaz s daty (${n} položek). Načíst?\nOK = sloučit, Zrušit = nechat.`)) aplikujImport(j,'slouc');
-    }catch(e){ toast('Sdílená data se nepodařilo přečíst'); }
-    finally{ history.replaceState(null,'',location.pathname+location.search); }
-  }
-}
+function initUI(){ document.getElementById('prahDni').value=nast.prahDni; document.getElementById('offSwitch').checked=!!nast.offLookup; document.getElementById('notifSwitch').checked=!!nast.notifikace&&('Notification' in window)&&Notification.permission==='granted'; nastavMisto(aktivniMisto); nastavFormMisto('lednice'); }
+function zkontrolujHash(){ if(location.hash.startsWith('#data=')){ try{ const j=JSON.parse(utf8b64(decodeURIComponent(location.hash.slice(6)))); const n=(j.polozky||[]).length; if(confirm(`Sdílený odkaz (${n} položek). Načíst? OK = sloučit.`))aplikujImport(j,'slouc'); }catch(e){ toast('Sdílená data nelze přečíst'); } finally{ history.replaceState(null,'',location.pathname+location.search); } } }
 
-nactiVse();
-initUI();
-osvezVse();
-zkontrolujHash();
-zapisSnapshot();
-zkontrolujUpozorneni(false);
-
-// Znovu zkontroluj spotřebu při návratu do aplikace.
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden) zkontrolujUpozorneni(false); });
-
-if('serviceWorker' in navigator){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js')
-    .then(()=>{ if(nast.notifikace) registrujPripominani(); }).catch(()=>{}));
-}
+nactiVse(); initUI(); osvezVse(); zkontrolujHash(); zapisSnapshot(); zkontrolujUpozorneni(false); initCloud();
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ if(rezim==='cloud')cloudFetch(); zkontrolujUpozorneni(false); } });
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(()=>{ if(nast.notifikace)registrujPripominani(); }).catch(()=>{})); }
 </script>
 </body>
 </html>
