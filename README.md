@@ -5,6 +5,8 @@ a **Trvanlivé**, hlídá spotřebu, skenuje čárové kódy, má nákupní sezn
 spotřeby vs. plýtvání. Funguje na PC, iOS i Androidu.
 
 ## Obrazovky
+- **Úvodní obrazovka** – při prvním spuštění přihlášení / vytvoření účtu / pokračovat bez účtu, pak výběr domácnosti.
+- **Databáze potravin** – ve formuláři „Vybrat z databáze“ předvyplní název, kategorii, místo, jednotku a odhadne datum spotřeby; rychlé čipy (+3 dny, +týden, +měsíc…).
 - **Domů** – souhrn (prošlé / brzy), „Brzy spotřebovat“ a nákupní seznam.
 - **Spíž** – hledání, filtr míst (Vše / Lednice / Mražák / Trvanlivé), seznam položek
   s barevným štítkem spotřeby a místem. Klepnutím na položku se otevře detail.
@@ -42,4 +44,4 @@ Pokud bys chtěla přihlášení okamžité bez ověřování, vypni v Supabase:
 2. Settings → Pages → Deploy from a branch, větev `main`, složka `/ (root)`.
 3. Poběží na `https://<uživatel>.github.io/spiz/`. Na telefonu přidej na plochu.
 
-> Po úpravě souborů zvyš verzi cache v `sw.js` (`const CACHE = 'spiz-v8'` …).
+> Po úpravě souborů zvyš verzi cache v `sw.js` (`const CACHE = 'spiz-v9'` …).

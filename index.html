@@ -212,9 +212,87 @@
   .stepper-lg input{flex:1;text-align:center;font-size:24px;font-weight:800;padding:12px;border:0;border-radius:14px;background:var(--card);box-shadow:var(--shadow-sm)}
   .stepper-lg .u{color:var(--muted);font-weight:700;min-width:42px}
   .greet{font-size:14px;color:var(--muted);margin:-6px 2px 14px}
+
+  /* Čipy na datum spotřeby */
+  .chips-exp{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+  .echip{background:var(--fieldbg);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:600;color:var(--ink-2)}
+  .echip:active{background:#e8e8ec}
+
+  /* Katalog potravin */
+  .katrow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 4px;border-bottom:1px solid var(--line)}
+  .katrow:last-child{border-bottom:0}
+  .katrow:active{opacity:.6}
+  .kemoji{width:42px;height:42px;flex:0 0 auto;border-radius:12px;background:var(--fieldbg);display:grid;place-items:center;font-size:22px}
+  .kname{font-size:15px;font-weight:700}
+  .kmeta{font-size:12.5px;color:var(--muted);margin-top:1px}
+
+  /* Úvodní brána / onboarding */
+  .gate{position:fixed;inset:0;z-index:90;background:radial-gradient(120% 70% at 50% 0%,#e6edff 0%,#f2f2f4 46%);display:none;flex-direction:column;overflow:auto}
+  .gate.show{display:flex}
+  .gate-inner{max-width:430px;width:100%;margin:auto;padding:calc(var(--safe-t) + 40px) 24px calc(40px + var(--safe-b))}
+  .gate .mark{width:78px;height:78px;border-radius:24px;background:var(--black);color:#fff;display:grid;place-items:center;font-size:40px;margin:0 auto 20px;box-shadow:0 14px 34px rgba(0,0,0,.22)}
+  .gate h1{font-size:28px;font-weight:800;letter-spacing:-.03em;text-align:center;margin:0 0 7px}
+  .gate .lead{text-align:center;color:var(--muted);font-size:15px;margin:0 0 24px;line-height:1.5}
+  .gate .box{background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:18px 16px}
+  .gstep{display:none}.gstep.on{display:block}
+  .gate .small{text-align:center;font-size:13px;color:var(--muted);margin-top:16px}
+  .gate .small a{color:var(--blue);font-weight:700;text-decoration:none}
+  .gor{display:flex;align-items:center;gap:12px;color:var(--muted-2);font-size:12.5px;font-weight:600;margin:16px 2px}
+  .gor::before,.gor::after{content:"";flex:1;height:1px;background:var(--line-2)}
+  .gate .who{text-align:center;font-size:13.5px;color:var(--muted);margin-bottom:16px}
+  .gate .who b{color:var(--ink)}
 </style>
 </head>
 <body>
+
+<!-- ÚVODNÍ BRÁNA / ONBOARDING -->
+<div class="gate" id="gate">
+  <div class="gate-inner">
+    <div class="mark">🧺</div>
+    <!-- Krok: vítej / přihlášení -->
+    <div class="gstep on" data-step="welcome">
+      <h1>Spíž</h1>
+      <p class="lead">Mějte přehled o lednici, mražáku i trvanlivých – a sdílejte spíž s celou domácností.</p>
+      <div class="box">
+        <label class="f" for="gEmail" style="margin-top:0">E-mail</label>
+        <input class="field" id="gEmail" type="email" autocapitalize="off" spellcheck="false" placeholder="jmeno@email.cz">
+        <label class="f" for="gPass">Heslo</label>
+        <input class="field" id="gPass" type="password" placeholder="alespoň 6 znaků">
+        <div style="height:14px"></div>
+        <button class="btn dark" onclick="gateLogin()">Přihlásit se</button>
+        <button class="btn soft" onclick="gateRegister()">Vytvořit účet</button>
+      </div>
+      <div class="gor">nebo</div>
+      <button class="btn ghost" onclick="gateLocal()">Pokračovat bez účtu</button>
+      <p class="small">Bez účtu zůstanou data jen v tomto zařízení. Účet můžeš přidat kdykoli později.</p>
+    </div>
+    <!-- Krok: domácnost -->
+    <div class="gstep" data-step="household">
+      <h1>Vyber domácnost</h1>
+      <p class="lead">Založ novou domácnost a pozvi ostatní, nebo se připoj kódem.</p>
+      <p class="who">Přihlášen(a) jako <b id="gWho">—</b></p>
+      <div class="box">
+        <label class="f" for="gHName" style="margin-top:0">Založit novou – název</label>
+        <input class="field" id="gHName" placeholder="Např. Doma">
+        <label class="f" for="gHDisp">Tvé jméno (pro ostatní)</label>
+        <input class="field" id="gHDisp" placeholder="Např. Magda">
+        <div style="height:12px"></div>
+        <button class="btn green" onclick="gateCreate()">Založit a získat kód</button>
+      </div>
+      <div class="gor">nebo se připoj</div>
+      <div class="box">
+        <label class="f" for="gCode" style="margin-top:0">Kód domácnosti</label>
+        <input class="field" id="gCode" autocapitalize="characters" spellcheck="false" placeholder="např. K7P2QX" style="letter-spacing:.14em;font-weight:700;text-transform:uppercase">
+        <label class="f" for="gDisp">Tvé jméno</label>
+        <input class="field" id="gDisp" placeholder="Např. Vašek">
+        <div style="height:12px"></div>
+        <button class="btn dark" onclick="gateJoin()">Připojit se</button>
+      </div>
+      <p class="small"><a href="#" onclick="gateSkip();return false">Zatím pokračovat bez domácnosti</a></p>
+    </div>
+  </div>
+</div>
+
 <main>
   <!-- ===================== DOMŮ ===================== -->
   <section class="view active" id="view-home">
@@ -349,6 +427,7 @@
         <button type="button" data-m="mrazak" onclick="nastavFormMisto('mrazak')">🧊 Mražák</button>
         <button type="button" data-m="trvanlive" onclick="nastavFormMisto('trvanlive')">🥫 Trvanlivé</button>
       </div>
+      <button class="btn soft" type="button" style="margin-top:12px" onclick="otevriKatalog()">📋 Vybrat z databáze potravin</button>
       <label class="f" for="fNazev">Název *</label>
       <input class="field" id="fNazev" list="katNazvy" placeholder="Např. Mléko polotučné 1,5 %">
       <div class="row">
@@ -363,6 +442,13 @@
       </div>
       <label class="f" for="fSpotreba">Datum spotřeby *</label>
       <input class="field" id="fSpotreba" type="date">
+      <div class="chips-exp">
+        <button type="button" class="echip" onclick="setExp(3)">+3 dny</button>
+        <button type="button" class="echip" onclick="setExp(7)">+týden</button>
+        <button type="button" class="echip" onclick="setExp(14)">+2 týdny</button>
+        <button type="button" class="echip" onclick="setExp(30)">+měsíc</button>
+        <button type="button" class="echip" onclick="setExp(90)">+3 měsíce</button>
+      </div>
       <label class="f" for="fPoznamka">Poznámka</label>
       <textarea class="field" id="fPoznamka" placeholder="Např. otevřené"></textarea>
       <div style="height:14px"></div>
@@ -516,6 +602,21 @@
   </div>
 </div>
 
+<!-- Databáze potravin -->
+<div class="modal" id="katModal">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h3>Databáze potravin</h3>
+    <div class="search" style="margin-bottom:12px">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="katHledej" type="search" placeholder="Hledat potravinu…" oninput="vykresliKatalog()">
+    </div>
+    <div id="katList" style="max-height:52vh;overflow:auto"></div>
+    <div style="height:12px"></div>
+    <button class="btn soft" onclick="zavriModal('katModal')">Zavřít</button>
+  </div>
+</div>
+
 <!-- Vložit odkaz -->
 <div class="modal" id="vlozModal">
   <div class="sheet">
@@ -540,6 +641,51 @@ const MISTA=['lednice','mrazak','trvanlive'];
 const MISTO_IKONA={lednice:'❄️',mrazak:'🧊',trvanlive:'🥫'};
 const MISTO_NAZEV={lednice:'Lednice',mrazak:'Mražák',trvanlive:'Trvanlivé'};
 const MISTO_GEN={lednice:'v lednici',mrazak:'v mražáku',trvanlive:'v trvanlivých'};
+const EMOJI_KAT={'Mléčné':'🥛','Maso a uzeniny':'🥩','Ryby':'🐟','Zelenina':'🥦','Ovoce':'🍎','Pečivo':'🍞','Nápoje':'🧃','Mražené':'🧊','Koření':'🧂','Trvanlivé':'🥫','Vejce':'🥚','Ostatní':'🍽️'};
+function emojiFor(p){ return EMOJI_KAT[p.kategorie]||MISTO_IKONA[mistoOf(p)]; }
+
+/* Zabudovaná databáze běžných potravin: [název, kategorie, místo, typická trvanlivost ve dnech, jednotka] */
+const KATALOG=[
+ ["Mléko polotučné","Mléčné","lednice",7,"l"],["Mléko plnotučné","Mléčné","lednice",7,"l"],
+ ["Jogurt bílý","Mléčné","lednice",14,"ks"],["Jogurt ovocný","Mléčné","lednice",14,"ks"],
+ ["Smetana ke šlehání","Mléčné","lednice",10,"ml"],["Zakysaná smetana","Mléčné","lednice",14,"ks"],
+ ["Máslo","Mléčné","lednice",30,"ks"],["Tvaroh","Mléčné","lednice",10,"ks"],["Cottage sýr","Mléčné","lednice",10,"ks"],
+ ["Mozzarella","Mléčné","lednice",10,"ks"],["Eidam","Mléčné","lednice",21,"g"],["Čedar","Mléčné","lednice",21,"g"],
+ ["Hermelín","Mléčné","lednice",14,"ks"],["Plátkový sýr","Mléčné","lednice",14,"balení"],["Kefír","Mléčné","lednice",10,"ks"],["Podmáslí","Mléčné","lednice",10,"l"],
+ ["Vejce","Vejce","lednice",21,"balení"],
+ ["Kuřecí prsa","Maso a uzeniny","lednice",3,"g"],["Kuřecí stehna","Maso a uzeniny","lednice",3,"g"],["Mleté maso","Maso a uzeniny","lednice",2,"g"],
+ ["Vepřová kotleta","Maso a uzeniny","lednice",4,"g"],["Hovězí maso","Maso a uzeniny","lednice",4,"g"],["Šunka","Maso a uzeniny","lednice",7,"g"],
+ ["Salám","Maso a uzeniny","lednice",10,"g"],["Slanina","Maso a uzeniny","lednice",14,"balení"],["Párky","Maso a uzeniny","lednice",10,"balení"],
+ ["Klobása","Maso a uzeniny","lednice",10,"ks"],["Paštika","Maso a uzeniny","lednice",14,"ks"],
+ ["Losos","Ryby","lednice",2,"g"],["Rybí filé","Ryby","lednice",2,"balení"],["Pstruh","Ryby","lednice",2,"ks"],
+ ["Tuňák v konzervě","Ryby","trvanlive",730,"ks"],["Sardinky v konzervě","Ryby","trvanlive",730,"ks"],
+ ["Mrkev","Zelenina","lednice",21,"g"],["Paprika","Zelenina","lednice",10,"ks"],["Okurka","Zelenina","lednice",7,"ks"],
+ ["Rajčata","Zelenina","lednice",7,"ks"],["Salát hlávkový","Zelenina","lednice",5,"ks"],["Brokolice","Zelenina","lednice",7,"ks"],
+ ["Květák","Zelenina","lednice",7,"ks"],["Cuketa","Zelenina","lednice",10,"ks"],["Špenát","Zelenina","lednice",4,"balení"],
+ ["Žampiony","Zelenina","lednice",5,"balení"],["Brambory","Zelenina","trvanlive",30,"kg"],["Cibule","Zelenina","trvanlive",45,"g"],
+ ["Česnek","Zelenina","trvanlive",60,"ks"],["Kukuřice v konzervě","Zelenina","trvanlive",730,"ks"],["Fazole v konzervě","Zelenina","trvanlive",730,"ks"],
+ ["Jablka","Ovoce","lednice",21,"kg"],["Banány","Ovoce","trvanlive",5,"ks"],["Pomeranče","Ovoce","lednice",14,"kg"],
+ ["Citrony","Ovoce","lednice",21,"ks"],["Jahody","Ovoce","lednice",3,"balení"],["Borůvky","Ovoce","lednice",5,"balení"],
+ ["Hroznové víno","Ovoce","lednice",7,"g"],["Hrušky","Ovoce","lednice",10,"ks"],["Avokádo","Ovoce","lednice",5,"ks"],
+ ["Chléb","Pečivo","trvanlive",4,"ks"],["Rohlíky","Pečivo","trvanlive",2,"ks"],["Toustový chléb","Pečivo","trvanlive",7,"balení"],
+ ["Bageta","Pečivo","trvanlive",2,"ks"],["Croissant","Pečivo","trvanlive",3,"ks"],
+ ["Těstoviny","Trvanlivé","trvanlive",365,"balení"],["Rýže","Trvanlivé","trvanlive",365,"kg"],["Mouka hladká","Trvanlivé","trvanlive",365,"kg"],
+ ["Cukr krystal","Trvanlivé","trvanlive",730,"kg"],["Sůl","Trvanlivé","trvanlive",1000,"balení"],["Olej","Trvanlivé","trvanlive",365,"l"],
+ ["Ocet","Trvanlivé","trvanlive",730,"l"],["Rajčatová konzerva","Trvanlivé","trvanlive",730,"ks"],["Kečup","Trvanlivé","lednice",180,"ks"],
+ ["Hořčice","Trvanlivé","lednice",180,"ks"],["Majonéza","Trvanlivé","lednice",90,"ks"],["Med","Trvanlivé","trvanlive",1000,"ks"],
+ ["Müsli","Trvanlivé","trvanlive",180,"balení"],["Ovesné vločky","Trvanlivé","trvanlive",365,"balení"],["Čočka","Trvanlivé","trvanlive",365,"g"],
+ ["Cizrna","Trvanlivé","trvanlive",365,"g"],["Arašídové máslo","Trvanlivé","trvanlive",180,"ks"],["Džem","Trvanlivé","trvanlive",365,"ks"],
+ ["Sušenky","Trvanlivé","trvanlive",120,"balení"],["Čokoláda","Trvanlivé","trvanlive",180,"ks"],["Káva mletá","Trvanlivé","trvanlive",180,"balení"],
+ ["Čaj","Trvanlivé","trvanlive",365,"balení"],["Kakao","Trvanlivé","trvanlive",365,"balení"],["Polévka v sáčku","Trvanlivé","trvanlive",365,"ks"],
+ ["Pepř mletý","Koření","trvanlive",730,"ks"],["Paprika mletá","Koření","trvanlive",365,"ks"],["Skořice","Koření","trvanlive",730,"ks"],
+ ["Bobkový list","Koření","trvanlive",730,"balení"],["Kmín","Koření","trvanlive",730,"balení"],
+ ["Pomerančový džus","Nápoje","lednice",7,"l"],["Minerální voda","Nápoje","trvanlive",365,"l"],["Pivo","Nápoje","trvanlive",180,"ks"],
+ ["Víno","Nápoje","trvanlive",1000,"ks"],["Limonáda","Nápoje","trvanlive",180,"l"],["Sirup","Nápoje","trvanlive",365,"ks"],
+ ["Mražená zelenina","Mražené","mrazak",180,"balení"],["Mražený hrášek","Mražené","mrazak",180,"balení"],["Mražené ovoce","Mražené","mrazak",180,"balení"],
+ ["Zmrzlina","Mražené","mrazak",120,"ks"],["Mražená pizza","Mražené","mrazak",120,"ks"],["Rybí prsty","Mražené","mrazak",120,"balení"],
+ ["Hranolky mražené","Mražené","mrazak",180,"balení"],["Mražené maso","Mražené","mrazak",120,"g"],["Mražené knedlíky","Mražené","mrazak",120,"balení"]
+];
+function stripDia(s){ return String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(); }
 
 let stav={ polozky:[], nakup:[], udalosti:[], aktualizovano:null };
 let nast={ prahDni:3, notifikace:false, offLookup:true, misto:'vse', razeni:'spotreba' };
@@ -591,7 +737,7 @@ function set(id,v){ const el=document.getElementById(id); if(el) el.textContent=
 function frow(p){
   const m=mistoOf(p), e=expInfo(p);
   return `<button class="frow" onclick="otevriDetail('${p.id}')">
-    <div class="thumb ${m}">${MISTO_IKONA[m]}</div>
+    <div class="thumb ${m}">${emojiFor(p)}</div>
     <div class="fmid">
       <span class="exp ${e.cls}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${e.txt}</span>
       <div class="fname">${esc(p.nazev)}</div>
@@ -696,7 +842,7 @@ async function logUdalost(typ, item, qty){
 function otevriDetail(id){
   const p=najdi(id); if(!p) return; detailId=id;
   const m=mistoOf(p), e=expInfo(p);
-  const th=document.getElementById('dThumb'); th.className='thumb '+m; th.textContent=MISTO_IKONA[m];
+  const th=document.getElementById('dThumb'); th.className='thumb '+m; th.textContent=emojiFor(p);
   set('dName',p.nazev); document.getElementById('dSub').textContent=MISTO_NAZEV[m]+' · '+e.txt+' · '+cislo(p.mnozstvi)+' '+(p.jednotka||'ks');
   set('dUnit',p.jednotka||'ks'); document.getElementById('dQty').value=1;
   document.getElementById('detailModal').classList.add('show');
@@ -840,7 +986,7 @@ async function prihlas(){ const email=val('authEmail').trim(),pass=val('authPass
 async function registruj(){ const email=val('authEmail').trim(),pass=val('authPass'); if(!email||!pass){ toast('Vyplň e-mail a heslo'); return; } if(pass.length<6){ toast('Heslo aspoň 6 znaků'); return; } const {data,error}=await sb.auth.signUp({email,password:pass}); if(error){ toast(prelozChybu(error.message)); return; } if(data.session){ session=data.session; toast('Účet vytvořen'); await nactiDomacnosti(); osvezDomacnostUI(); } else toast('Účet vytvořen – potvrď e-mail z odkazu a přihlas se'); }
 async function odhlas(){ if(kanal){ try{ sb.removeChannel(kanal); }catch(e){} kanal=null; } await sb.auth.signOut(); session=null; domacnost=null; mojeDomacnosti=[]; rezim='lokal'; localStorage.removeItem(KLIC_DOM); nactiVse(); osvezVse(); osvezDomacnostUI(); toast('Odhlášeno'); }
 async function nactiDomacnosti(){ const {data,error}=await sb.from('households').select('*').order('created_at'); if(error){ console.warn(error); return; } mojeDomacnosti=data||[]; const saved=localStorage.getItem(KLIC_DOM); const pick=mojeDomacnosti.find(h=>h.id===saved)||mojeDomacnosti[0]; if(pick) await vyberDomacnost(pick); else rezim='lokal'; }
-async function vyberDomacnost(h){ domacnost=h; localStorage.setItem(KLIC_DOM,h.id); rezim='cloud'; cloudSubscribe(); await cloudFetch(); await nactiUdalostiCloud(); osvezDomacnostUI(); }
+async function vyberDomacnost(h){ domacnost=h; localStorage.setItem(KLIC_DOM,h.id); localStorage.setItem('spiz_onboarded','1'); rezim='cloud'; cloudSubscribe(); await cloudFetch(); await nactiUdalostiCloud(); osvezDomacnostUI(); }
 async function zalozDomacnost(){ const name=val('hName').trim()||'Naše domácnost',disp=val('hDisp').trim()||null; const {data,error}=await sb.rpc('create_household',{p_name:name,p_display_name:disp}); if(error){ toast(prelozChybu(error.message)); return; } mojeDomacnosti.push(data); await vyberDomacnost(data); toast('Domácnost založena'); prepni('home'); }
 async function pripojDomacnost(){ const code=val('jCode').trim(),disp=val('jDisp').trim()||null; if(!code){ toast('Zadej kód'); return; } const {data,error}=await sb.rpc('join_household',{p_code:code,p_display_name:disp}); if(error){ toast(prelozChybu(error.message)); return; } if(!mojeDomacnosti.find(h=>h.id===data.id))mojeDomacnosti.push(data); await vyberDomacnost(data); toast('Připojeno k '+data.name); prepni('home'); }
 async function opustDomacnost(){ if(!domacnost)return; if(!confirm(`Opustit „${domacnost.name}"?`))return; await sb.from('household_members').delete().eq('household_id',domacnost.id).eq('user_id',session.user.id); if(kanal){ try{ sb.removeChannel(kanal); }catch(e){} kanal=null; } mojeDomacnosti=mojeDomacnosti.filter(h=>h.id!==domacnost.id); domacnost=null; rezim='lokal'; localStorage.removeItem(KLIC_DOM); nactiVse(); if(mojeDomacnosti[0]) await vyberDomacnost(mojeDomacnosti[0]); else { osvezVse(); osvezDomacnostUI(); } toast('Domácnost opuštěna'); }
@@ -901,8 +1047,53 @@ function prepni(nazev){
 }
 function zavriModal(id){ document.getElementById(id).classList.remove('show'); if(id==='detailModal')detailId=null; }
 
+/* ---------- Databáze potravin ---------- */
+function otevriKatalog(){ document.getElementById('katHledej').value=''; vykresliKatalog(); document.getElementById('katModal').classList.add('show'); }
+function vykresliKatalog(){
+  const q=stripDia(document.getElementById('katHledej').value||'');
+  const list=KATALOG.map((k,i)=>[i,k]).filter(([i,k])=>!q||stripDia(k[0]).includes(q));
+  const box=document.getElementById('katList');
+  if(!list.length){ box.innerHTML=emptySmall('Nic nenalezeno – zadej potravinu ručně'); return; }
+  box.innerHTML=list.map(([i,k])=>`<button class="katrow" onclick="vyberZKatalogu(${i})">
+    <span class="kemoji">${EMOJI_KAT[k[1]]||'🍽️'}</span>
+    <div><div class="kname">${esc(k[0])}</div><div class="kmeta">${MISTO_NAZEV[k[2]]} · obvykle ${trvanlivost(k[3])}</div></div>
+  </button>`).join('');
+}
+function trvanlivost(d){ if(d>=365)return Math.round(d/365)+' r.'; if(d>=30)return Math.round(d/30)+' měs.'; if(d>=7)return Math.round(d/7)+' týd.'; return d+' dní'; }
+function vyberZKatalogu(i){
+  const k=KATALOG[i]; if(!k) return;
+  document.getElementById('fNazev').value=k[0];
+  document.getElementById('fKategorie').value=k[1];
+  nastavFormMisto(k[2]);
+  document.getElementById('fJednotka').value=k[4];
+  if(!val('fSpotreba')) setExp(k[3]);
+  set('formTitle','Nová položka'); skryjNalezenyKod();
+  zavriModal('katModal'); prepni('pridat');
+  toast('Vyplněno z databáze – zkontroluj datum a množství');
+}
+function setExp(days){ const d=dneso(); d.setDate(d.getDate()+days); document.getElementById('fSpotreba').value=d.toISOString().slice(0,10); }
+
+/* ---------- Úvodní brána / onboarding ---------- */
+function showGate(step){ const g=document.getElementById('gate'); g.classList.add('show');
+  document.querySelectorAll('.gstep').forEach(s=>s.classList.toggle('on', s.dataset.step===step));
+  if(step==='household'&&session) set('gWho', session.user.email||''); }
+function hideGate(){ document.getElementById('gate').classList.remove('show'); }
+function rozhodniGate(){
+  if(session&&domacnost){ hideGate(); return; }
+  if(session&&!domacnost){ showGate('household'); return; }
+  if(localStorage.getItem('spiz_onboarded')){ hideGate(); return; }
+  showGate('welcome');
+}
+function cp(a,b){ document.getElementById(b).value=document.getElementById(a).value; }
+async function gateLogin(){ cp('gEmail','authEmail'); cp('gPass','authPass'); await prihlas(); rozhodniGate(); }
+async function gateRegister(){ cp('gEmail','authEmail'); cp('gPass','authPass'); await registruj(); rozhodniGate(); }
+async function gateCreate(){ cp('gHName','hName'); cp('gHDisp','hDisp'); await zalozDomacnost(); rozhodniGate(); }
+async function gateJoin(){ cp('gCode','jCode'); cp('gDisp','jDisp'); await pripojDomacnost(); rozhodniGate(); }
+function gateLocal(){ localStorage.setItem('spiz_onboarded','1'); rezim='lokal'; hideGate(); prepni('home'); }
+function gateSkip(){ localStorage.setItem('spiz_onboarded','1'); hideGate(); prepni('home'); }
+
 /* ---------- Osvěžení ---------- */
-function naplnNazvy(){ const u=[...new Set(stav.polozky.map(p=>p.nazev).filter(Boolean))].slice(0,60); document.getElementById('katNazvy').innerHTML=u.map(n=>`<option>${esc(n)}</option>`).join(''); }
+function naplnNazvy(){ const u=[...new Set([...stav.polozky.map(p=>p.nazev),...KATALOG.map(k=>k[0])].filter(Boolean))].slice(0,160); document.getElementById('katNazvy').innerHTML=u.map(n=>`<option>${esc(n)}</option>`).join(''); }
 function osvezVse(){ prepocitej(); vykresliFood(); vykresliHome(); vykresliExpiring(); vykresliInsights(); naplnNazvy(); osvezGreet(); }
 
 /* ---------- Drobnosti ---------- */
@@ -910,13 +1101,15 @@ function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 function cislo(n){ n=parseFloat(n); return Number.isInteger(n)?n:(Math.round(n*100)/100); }
 function formatDatum(iso){ try{ return new Date(iso).toLocaleDateString('cs-CZ',{day:'2-digit',month:'short',year:'numeric'}); }catch(e){ return iso||''; } }
 let toastTimer; function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2500); }
-['detailModal','editModal','vlozModal'].forEach(id=>{ document.getElementById(id).addEventListener('click',e=>{ if(e.target.id===id)zavriModal(id); }); });
+['detailModal','editModal','vlozModal','katModal'].forEach(id=>{ document.getElementById(id).addEventListener('click',e=>{ if(e.target.id===id)zavriModal(id); }); });
 
 /* ---------- Start ---------- */
 function initUI(){ document.getElementById('prahDni').value=nast.prahDni; document.getElementById('offSwitch').checked=!!nast.offLookup; document.getElementById('notifSwitch').checked=!!nast.notifikace&&('Notification' in window)&&Notification.permission==='granted'; nastavMisto(aktivniMisto); nastavFormMisto('lednice'); }
 function zkontrolujHash(){ if(location.hash.startsWith('#data=')){ try{ const j=JSON.parse(utf8b64(decodeURIComponent(location.hash.slice(6)))); const n=(j.polozky||[]).length; if(confirm(`Sdílený odkaz (${n} položek). Načíst? OK = sloučit.`))aplikujImport(j,'slouc'); }catch(e){ toast('Sdílená data nelze přečíst'); } finally{ history.replaceState(null,'',location.pathname+location.search); } } }
 
-nactiVse(); initUI(); osvezVse(); zkontrolujHash(); zapisSnapshot(); zkontrolujUpozorneni(false); initCloud();
+nactiVse(); initUI(); osvezVse(); zkontrolujHash(); zapisSnapshot(); zkontrolujUpozorneni(false);
+rozhodniGate();
+initCloud().then(()=>rozhodniGate());
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ if(rezim==='cloud')cloudFetch(); zkontrolujUpozorneni(false); } });
 if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(()=>{ if(nast.notifikace)registrujPripominani(); }).catch(()=>{})); }
 </script>
