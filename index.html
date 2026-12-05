@@ -190,7 +190,7 @@
 
   #toast{position:fixed;left:50%;bottom:calc(100px + var(--safe-b));transform:translateX(-50%) translateY(18px);
     background:var(--ink);color:#fff;padding:13px 18px;border-radius:14px;font-size:14px;font-weight:600;
-    box-shadow:0 10px 34px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:88vw;text-align:center}
+    box-shadow:0 10px 34px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:.25s;z-index:120;max-width:88vw;text-align:center}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
   .modal{position:fixed;inset:0;z-index:70;display:none;align-items:flex-end;justify-content:center;background:rgba(10,10,12,.45)}
@@ -1016,8 +1016,9 @@ function cloudSubscribe(){ if(kanal){ try{ sb.removeChannel(kanal); }catch(e){} 
   .subscribe(); }
 function cloudRefreshDebounced(){ clearTimeout(refreshTimer); refreshTimer=setTimeout(cloudFetch,350); }
 async function nactiCleny(){ if(!domacnost)return []; const {data}=await sb.from('household_members').select('display_name,role,user_id').eq('household_id',domacnost.id); return data||[]; }
-async function znovuOvereni(){ if(!sb){ toast('Nejsi online'); return; } const email=(val('gEmail')||val('authEmail')||'').trim(); if(!email){ toast('Zadej e-mail'); return; } const {error}=await sb.auth.resend({type:'signup',email}); toast(error?'Odeslání selhalo':'Ověřovací e-mail odeslán'); }
-async function zapomenuteHeslo(){ if(!sb){ toast('Nejsi online'); return; } const email=(val('gEmail')||val('authEmail')||'').trim(); if(!email){ toast('Zadej e-mail'); return; } const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}); toast(error?'Odeslání selhalo':'E-mail pro reset hesla odeslán'); }
+function emailPole(){ const g=document.getElementById('gate').classList.contains('show'); return g?'gEmail':'authEmail'; }
+async function znovuOvereni(){ if(!sb){ toast('Nejsi online'); return; } const id=emailPole(); const email=(document.getElementById(id).value||'').trim(); if(!email){ toast('Nejdřív napiš svůj e-mail'); document.getElementById(id).focus(); return; } const {error}=await sb.auth.resend({type:'signup',email}); toast(error?'Odeslání selhalo':'Ověřovací e-mail odeslán na '+email); }
+async function zapomenuteHeslo(){ if(!sb){ toast('Nejsi online'); return; } const id=emailPole(); const email=(document.getElementById(id).value||'').trim(); if(!email){ toast('Nejdřív napiš svůj e-mail'); document.getElementById(id).focus(); return; } const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}); toast(error?('Odeslání selhalo: '+prelozChybu(error.message)):'E-mail pro reset hesla odeslán na '+email); }
 function otevriNoveHeslo(recovery){ hideGate();
   set('pwTitle', recovery?'Zadej nové heslo':'Změnit heslo');
   document.getElementById('pwSub').textContent = recovery?'Dokonči obnovu zadáním nového hesla.':('Nové heslo k účtu '+((session&&session.user.email)||'')+'.');
