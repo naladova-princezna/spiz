@@ -483,6 +483,7 @@
       <div class="kv"><span class="k">Přihlášen(a)</span><span class="v" id="acctEmail">—</span></div>
       <div id="domList"></div>
       <div style="height:12px"></div>
+      <button class="btn soft" onclick="otevriZmenaHesla()">Změnit heslo</button>
       <button class="btn soft" onclick="odhlas()">Odhlásit se</button>
     </div>
 
@@ -601,6 +602,20 @@
     <div style="height:14px"></div>
     <button class="btn dark" onclick="ulozEditaci()">Uložit změny</button>
     <button class="btn soft" onclick="zavriModal('editModal')">Zrušit</button>
+  </div>
+</div>
+
+<!-- Nové / změna hesla -->
+<div class="modal" id="pwModal">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h3 id="pwTitle">Nové heslo</h3>
+    <p class="sub" id="pwSub" style="margin-top:0">Zadej nové heslo.</p>
+    <label class="f" for="pwNew">Nové heslo</label>
+    <input class="field" id="pwNew" type="password" placeholder="alespoň 6 znaků">
+    <div style="height:14px"></div>
+    <button class="btn dark" onclick="ulozNoveHeslo()">Uložit heslo</button>
+    <button class="btn soft" onclick="zavriModal('pwModal')">Zavřít</button>
   </div>
 </div>
 
@@ -983,7 +998,7 @@ async function zapisSnapshot(){ try{ const db=await appIdb(); await new Promise(
 async function registrujPripominani(){ if(!('serviceWorker' in navigator))return; try{ const reg=await navigator.serviceWorker.ready; if('periodicSync' in reg){ let ok=true; try{ const st=await navigator.permissions.query({name:'periodic-background-sync'}); ok=(st.state==='granted'); }catch(e){} if(ok){ try{ await reg.periodicSync.register('spiz-check',{minInterval:24*60*60*1000}); }catch(e){} } } }catch(e){} }
 
 /* ========================= CLOUD ========================= */
-async function initCloud(){ try{ if(!(window.supabase&&window.supabase.createClient))return; sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}}); const {data}=await sb.auth.getSession(); session=data?data.session:null; sb.auth.onAuthStateChange((_e,s)=>{ session=s; }); if(session) await nactiDomacnosti(); }catch(e){ console.warn('cloud',e); } osvezDomacnostUI(); }
+async function initCloud(){ try{ if(!(window.supabase&&window.supabase.createClient))return; sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}}); const {data}=await sb.auth.getSession(); session=data?data.session:null; sb.auth.onAuthStateChange((ev,s)=>{ session=s; if(ev==='PASSWORD_RECOVERY') otevriNoveHeslo(true); }); if(session) await nactiDomacnosti(); }catch(e){ console.warn('cloud',e); } osvezDomacnostUI(); }
 async function prihlas(){ const email=val('authEmail').trim(),pass=val('authPass'); if(!email||!pass){ toast('Vyplň e-mail a heslo'); return; } const {data,error}=await sb.auth.signInWithPassword({email,password:pass}); if(error){ toast(prelozChybu(error.message)); return; } session=data.session; toast('Přihlášeno'); await nactiDomacnosti(); osvezDomacnostUI(); }
 async function registruj(){ const email=val('authEmail').trim(),pass=val('authPass'); if(!email||!pass){ toast('Vyplň e-mail a heslo'); return; } if(pass.length<6){ toast('Heslo aspoň 6 znaků'); return; } const {data,error}=await sb.auth.signUp({email,password:pass}); if(error){ toast(prelozChybu(error.message)); return; } if(data.session){ session=data.session; toast('Účet vytvořen'); await nactiDomacnosti(); osvezDomacnostUI(); } else toast('Účet vytvořen – potvrď e-mail z odkazu a přihlas se'); }
 async function odhlas(){ if(kanal){ try{ sb.removeChannel(kanal); }catch(e){} kanal=null; } await sb.auth.signOut(); session=null; domacnost=null; mojeDomacnosti=[]; rezim='lokal'; localStorage.removeItem(KLIC_DOM); nactiVse(); osvezVse(); osvezDomacnostUI(); toast('Odhlášeno'); }
@@ -1002,7 +1017,15 @@ function cloudSubscribe(){ if(kanal){ try{ sb.removeChannel(kanal); }catch(e){} 
 function cloudRefreshDebounced(){ clearTimeout(refreshTimer); refreshTimer=setTimeout(cloudFetch,350); }
 async function nactiCleny(){ if(!domacnost)return []; const {data}=await sb.from('household_members').select('display_name,role,user_id').eq('household_id',domacnost.id); return data||[]; }
 async function znovuOvereni(){ if(!sb){ toast('Nejsi online'); return; } const email=(val('gEmail')||val('authEmail')||'').trim(); if(!email){ toast('Zadej e-mail'); return; } const {error}=await sb.auth.resend({type:'signup',email}); toast(error?'Odeslání selhalo':'Ověřovací e-mail odeslán'); }
-async function zapomenuteHeslo(){ if(!sb){ toast('Nejsi online'); return; } const email=(val('gEmail')||val('authEmail')||'').trim(); if(!email){ toast('Zadej e-mail'); return; } const {error}=await sb.auth.resetPasswordForEmail(email); toast(error?'Odeslání selhalo':'E-mail pro reset hesla odeslán'); }
+async function zapomenuteHeslo(){ if(!sb){ toast('Nejsi online'); return; } const email=(val('gEmail')||val('authEmail')||'').trim(); if(!email){ toast('Zadej e-mail'); return; } const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}); toast(error?'Odeslání selhalo':'E-mail pro reset hesla odeslán'); }
+function otevriNoveHeslo(recovery){ hideGate();
+  set('pwTitle', recovery?'Zadej nové heslo':'Změnit heslo');
+  document.getElementById('pwSub').textContent = recovery?'Dokonči obnovu zadáním nového hesla.':('Nové heslo k účtu '+((session&&session.user.email)||'')+'.');
+  document.getElementById('pwNew').value='';
+  document.getElementById('pwModal').classList.add('show');
+}
+function otevriZmenaHesla(){ if(!session){ toast('Nejdřív se přihlas'); return; } otevriNoveHeslo(false); }
+async function ulozNoveHeslo(){ if(!sb){ toast('Nejsi online'); return; } const np=val('pwNew'); if(!np||np.length<6){ toast('Heslo aspoň 6 znaků'); return; } const {error}=await sb.auth.updateUser({password:np}); if(error){ toast(prelozChybu(error.message)); return; } zavriModal('pwModal'); toast('Heslo uloženo'); if(session) rozhodniGate(); }
 function prelozChybu(m){ m=(m||'').toLowerCase(); if(m.includes('invalid login'))return 'Špatný e-mail nebo heslo'; if(m.includes('already')&&m.includes('regist'))return 'Účet už existuje'; if(m.includes('nenalezen'))return 'Kód nenalezen'; if(m.includes('confirm'))return 'Potvrď nejdřív e-mail z odkazu'; if(m.includes('password'))return 'Heslo aspoň 6 znaků'; return 'Chyba: '+m; }
 async function osvezDomacnostUI(){
   const p=!!session;
@@ -1105,7 +1128,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 function cislo(n){ n=parseFloat(n); return Number.isInteger(n)?n:(Math.round(n*100)/100); }
 function formatDatum(iso){ try{ return new Date(iso).toLocaleDateString('cs-CZ',{day:'2-digit',month:'short',year:'numeric'}); }catch(e){ return iso||''; } }
 let toastTimer; function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2500); }
-['detailModal','editModal','vlozModal','katModal'].forEach(id=>{ document.getElementById(id).addEventListener('click',e=>{ if(e.target.id===id)zavriModal(id); }); });
+['detailModal','editModal','vlozModal','katModal','pwModal'].forEach(id=>{ document.getElementById(id).addEventListener('click',e=>{ if(e.target.id===id)zavriModal(id); }); });
 
 /* ---------- Start ---------- */
 function initUI(){ document.getElementById('prahDni').value=nast.prahDni; document.getElementById('offSwitch').checked=!!nast.offLookup; document.getElementById('notifSwitch').checked=!!nast.notifikace&&('Notification' in window)&&Notification.permission==='granted'; nastavMisto(aktivniMisto); nastavFormMisto('lednice'); }
