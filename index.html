@@ -262,6 +262,7 @@
         <button class="btn dark" onclick="gateLogin()">Přihlásit se</button>
         <button class="btn soft" onclick="gateRegister()">Vytvořit účet</button>
       </div>
+      <p class="small"><a href="#" onclick="zapomenuteHeslo();return false">Zapomenuté heslo</a> · <a href="#" onclick="znovuOvereni();return false">Znovu poslat ověření</a></p>
       <div class="gor">nebo</div>
       <button class="btn ghost" onclick="gateLocal()">Pokračovat bez účtu</button>
       <p class="small">Bez účtu zůstanou data jen v tomto zařízení. Účet můžeš přidat kdykoli později.</p>
@@ -474,6 +475,7 @@
       <div style="height:13px"></div>
       <button class="btn dark" onclick="prihlas()">Přihlásit se</button>
       <button class="btn soft" onclick="registruj()">Vytvořit účet</button>
+      <p class="sub" style="text-align:center;justify-content:center;margin:12px 0 0"><a href="#" style="color:var(--blue);font-weight:700;text-decoration:none" onclick="zapomenuteHeslo();return false">Zapomenuté heslo</a> · <a href="#" style="color:var(--blue);font-weight:700;text-decoration:none" onclick="znovuOvereni();return false">Znovu poslat ověření</a></p>
     </div>
 
     <div class="panel" id="acctCard" style="display:none">
@@ -999,6 +1001,8 @@ function cloudSubscribe(){ if(kanal){ try{ sb.removeChannel(kanal); }catch(e){} 
   .subscribe(); }
 function cloudRefreshDebounced(){ clearTimeout(refreshTimer); refreshTimer=setTimeout(cloudFetch,350); }
 async function nactiCleny(){ if(!domacnost)return []; const {data}=await sb.from('household_members').select('display_name,role,user_id').eq('household_id',domacnost.id); return data||[]; }
+async function znovuOvereni(){ if(!sb){ toast('Nejsi online'); return; } const email=(val('gEmail')||val('authEmail')||'').trim(); if(!email){ toast('Zadej e-mail'); return; } const {error}=await sb.auth.resend({type:'signup',email}); toast(error?'Odeslání selhalo':'Ověřovací e-mail odeslán'); }
+async function zapomenuteHeslo(){ if(!sb){ toast('Nejsi online'); return; } const email=(val('gEmail')||val('authEmail')||'').trim(); if(!email){ toast('Zadej e-mail'); return; } const {error}=await sb.auth.resetPasswordForEmail(email); toast(error?'Odeslání selhalo':'E-mail pro reset hesla odeslán'); }
 function prelozChybu(m){ m=(m||'').toLowerCase(); if(m.includes('invalid login'))return 'Špatný e-mail nebo heslo'; if(m.includes('already')&&m.includes('regist'))return 'Účet už existuje'; if(m.includes('nenalezen'))return 'Kód nenalezen'; if(m.includes('confirm'))return 'Potvrď nejdřív e-mail z odkazu'; if(m.includes('password'))return 'Heslo aspoň 6 znaků'; return 'Chyba: '+m; }
 async function osvezDomacnostUI(){
   const p=!!session;
